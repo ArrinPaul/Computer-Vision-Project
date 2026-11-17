@@ -1,4 +1,12 @@
 venv/
 __pycache__/
+.pytest_cache/
 .env
-voice_assistant.log
+*.log
+album/session_*
+
+# per-user preferences written by the app
+settings.json
+settings.json.tmp
+custom_gestures.json
+custom_gestures.json.tmp

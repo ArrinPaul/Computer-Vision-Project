@@ -1,4 +1,5 @@
 import cv2
+import math
 import time
 import os
 import numpy as np
@@ -367,9 +368,14 @@ class CameraModule:
         # Check thumb position - should be folded or neutral
         thumb_folded = lm_list[4][2] > lm_list[3][2]  # Thumb tip below IP joint
 
-        # Additional check: ensure index and middle are reasonably separated
-        finger_separation = abs(lm_list[8][1] - lm_list[12][1])  # Horizontal distance
-        min_separation = 30  # Minimum pixels apart
+        # Index and middle fingertips must be spread apart. Landmarks are
+        # normalized (0-1), so the threshold is a fraction of the hand size
+        # (wrist to middle-finger knuckle) rather than a pixel count.
+        hand_size = math.hypot(
+            lm_list[9][1] - lm_list[0][1], lm_list[9][2] - lm_list[0][2]
+        )
+        finger_separation = abs(lm_list[8][1] - lm_list[12][1])
+        min_separation = 0.2 * hand_size
 
         return (
             index_up

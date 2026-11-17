@@ -11,6 +11,14 @@ from utils import load_icon, overlay_image, is_point_in_rect
 # from torchvision import transforms
 import os
 
+# Import AI Drawing Analyzer
+try:
+    from ai_drawing_analyzer import AIDrawingAnalyzer
+    AI_ANALYZER_AVAILABLE = True
+except Exception as e:
+    print(f"⚠ AI Drawing Analyzer not available: {e}")
+    AI_ANALYZER_AVAILABLE = False
+
 
 class CanvasModule:
     def __init__(self):
@@ -108,6 +116,17 @@ class CanvasModule:
             print(f"Lightweight recognition model not available: {e}")
             # Fallback to simple geometric recognition
             self.use_geometric_fallback = True
+        
+        # Initialize AI Drawing Analyzer
+        self.ai_analyzer = None
+        self.ai_recognition_result = None
+        self.ai_recognition_time = 0
+        if AI_ANALYZER_AVAILABLE:
+            try:
+                self.ai_analyzer = AIDrawingAnalyzer()
+                print("✓ AI Drawing Analyzer integrated into Canvas Module")
+            except Exception as e:
+                print(f"⚠ Could not initialize AI Drawing Analyzer: {e}")
 
     def stabilize_position(self, position):
         """Add position to stability buffer and return stabilized position"""
@@ -213,18 +232,25 @@ class CanvasModule:
             if color == self.color:
                 cv2.rectangle(img, (x - 3, y - 3), (x + 53, y + 43), (255, 255, 255), 3)
 
-        # Draw mode buttons - moved higher up (removed RECOGNIZE button)
-        modes = ["DRAW", "CLEAR"]
+        # Draw mode buttons - moved higher up (added ANALYZE button)
+        modes = ["DRAW", "CLEAR", "ANALYZE"]
         mode_rects = []
         center_y = img.shape[0] // 2
         for i, mode in enumerate(modes):
             x = 50
             y = 120 + i * 50  # Moved much higher (was img.shape[0] - 150 + i * 50)
+            
+            # Highlight ANALYZE button if AI is available
+            if mode == "ANALYZE":
+                button_color = (0, 100, 200) if self.ai_analyzer and self.ai_analyzer.available else (80, 80, 80)
+            else:
+                button_color = (50, 50, 50) if self.mode != mode else (0, 150, 0)
+            
             cv2.rectangle(
                 img,
                 (x, y),
                 (x + 120, y + 35),  # Made slightly smaller
-                (50, 50, 50) if self.mode != mode else (0, 150, 0),
+                button_color,
                 -1,
             )
             cv2.putText(
@@ -237,6 +263,27 @@ class CanvasModule:
                 2,
             )
             mode_rects.append((x, y, x + 120, y + 35))
+        
+        # Display AI recognition result if available
+        if self.ai_recognition_result and time.time() - self.ai_recognition_time < 10:
+            # Display the AI result in a nice box
+            result_text = self.ai_recognition_result
+            # Wrap text if too long
+            max_width = 60
+            if len(result_text) > max_width:
+                lines = [result_text[i:i+max_width] for i in range(0, len(result_text), max_width)]
+            else:
+                lines = [result_text]
+            
+            # Draw result box
+            result_y = 260
+            box_height = 30 + len(lines) * 25
+            cv2.rectangle(img, (40, result_y), (190, result_y + box_height), (30, 30, 30), -1)
+            cv2.rectangle(img, (40, result_y), (190, result_y + box_height), (0, 200, 200), 2)
+            
+            cv2.putText(img, "AI Says:", (50, result_y + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 200, 200), 1)
+            for idx, line in enumerate(lines[:3]):  # Max 3 lines
+                cv2.putText(img, line, (50, result_y + 40 + idx * 25), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 1)
 
         return color_rects, mode_rects
 
@@ -619,9 +666,21 @@ class CanvasModule:
                     if self.mode_hover_start is None:
                         self.mode_hover_start = current_time
                     elif current_time - self.mode_hover_start >= self.mode_hover_time:
-                        mode = ["DRAW", "CLEAR"][i]  # Removed RECOGNIZE from list
+                        mode = ["DRAW", "CLEAR", "ANALYZE"][i]  # Added ANALYZE
                         if mode == "CLEAR":
                             self.canvas = np.zeros_like(self.canvas)
+                            self.ai_recognition_result = None  # Clear AI result
+                        elif mode == "ANALYZE":
+                            # Trigger AI analysis
+                            if self.ai_analyzer and self.ai_analyzer.available:
+                                print("[AI] Analyzing drawing...")
+                                result = self.ai_analyzer.analyze_drawing(self.canvas)
+                                self.ai_recognition_result = result
+                                self.ai_recognition_time = time.time()
+                                print(f"[AI] Result: {result}")
+                            else:
+                                self.ai_recognition_result = "AI not available"
+                                self.ai_recognition_time = time.time()
                         else:
                             self.mode = mode
                         self.mode_hover_start = None

@@ -1,21 +1,21 @@
-opencv-python
-mediapipe
-pyautogui
-speechrecognition
-pyaudio
-pycaw
-requests
-numpy
-transformers
-torch
-torchvision
-pillow
-gtts
-pygame
-pyttsx3
-typing-extensions
-comtypes
-pywin32
-google-generativeai
-httpx
-python-dotenv
+# Core runtime for main.py (Windows, Python 3.9-3.12)
+opencv-python>=4.8
+mediapipe>=0.10.14
+numpy>=1.24
+pillow>=10.0
+pyautogui>=0.9.54
+psutil>=5.9
+pycaw>=20230407
+comtypes>=1.2
+python-dotenv>=1.0
+
+# Voice assistant
+SpeechRecognition>=3.10
+sounddevice>=0.4.6      # microphone fallback when PyAudio will not install
+# pyaudio>=0.2.14       # optional: preferred mic backend if a wheel exists for your Python
+gTTS>=2.5
+pygame>=2.5
+pyttsx3>=2.90
+
+# Gemini (voice answers + drawing analysis)
+google-genai>=1.0
