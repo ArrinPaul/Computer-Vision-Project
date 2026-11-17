@@ -299,6 +299,7 @@ class EnhancedCanvasModule(BaseModule):
         
         # Performance tracking
         self.render_time = 0.0
+        self.view_scale = 1.0
     
     def initialize(self) -> bool:
         """Initialize canvas module resources"""
@@ -430,7 +431,9 @@ class EnhancedCanvasModule(BaseModule):
         layer = self.canvas.get_active_layer()
         if layer is not None:
             color = self.current_tool.color
-            cv2.line(layer, pt1, pt2, color, self.current_tool.size)
+            scale = getattr(self, "view_scale", 1.0)
+            thickness = max(1, round(self.current_tool.size / scale))
+            cv2.line(layer, pt1, pt2, color, thickness)
     
     def _draw_ui_overlay(self, img: np.ndarray) -> None:
         """Draw UI elements on canvas"""

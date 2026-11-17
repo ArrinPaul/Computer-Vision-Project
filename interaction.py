@@ -5,7 +5,7 @@ plain numbers, so it is unit-testable without a webcam."""
 import math
 import time
 from dataclasses import dataclass
-from typing import List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 WRIST, THUMB_TIP, INDEX_TIP, MIDDLE_MCP, MIDDLE_TIP = 0, 4, 8, 9, 12
 
@@ -179,3 +179,41 @@ class DwellSelector:
             self._hover_since = now
             return SelectorResult(hovered=hovered, progress=0.0, activated=hovered)
         return SelectorResult(hovered=hovered, progress=progress)
+
+
+class PinchTracker:
+    """Maintains PinchDetector instances per hand_id across frames, pruning disappeared hands."""
+
+    def __init__(
+        self,
+        engage: float = 0.25,
+        release: float = 0.40,
+        finger_tip: int = INDEX_TIP,
+    ) -> None:
+        self.engage = engage
+        self.release = release
+        self.finger_tip = finger_tip
+        self.detectors: Dict[int, PinchDetector] = {}
+
+    def update(self, hands: list) -> Dict[int, bool]:
+        """Update pinch detectors for active hands and return mapping of hand_id -> is_pinching."""
+        active_ids = {h.hand_id for h in hands}
+        for hid in list(self.detectors.keys()):
+            if hid not in active_ids:
+                del self.detectors[hid]
+
+        results: Dict[int, bool] = {}
+        for h in hands:
+            if h.hand_id not in self.detectors:
+                self.detectors[h.hand_id] = PinchDetector(
+                    engage=self.engage,
+                    release=self.release,
+                    finger_tip=self.finger_tip,
+                )
+            results[h.hand_id] = self.detectors[h.hand_id].update(h.landmarks)
+        return results
+
+    def is_pinching(self, hand_id: int) -> bool:
+        detector = self.detectors.get(hand_id)
+        return detector.active if detector else False
+

@@ -5,8 +5,9 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from hand_fixtures import make_landmarks
-from interaction import Button, DwellSelector, PinchDetector
+from hand_fixtures import make_landmarks, make_state
+from hand_tracker_enhanced import HandPose
+from interaction import Button, DwellSelector, PinchDetector, PinchTracker
 
 
 def shrink(lm, factor):
@@ -80,6 +81,35 @@ class DwellSelectorTests(unittest.TestCase):
         self.assertEqual(self.sel.update(self.buttons, (50, 50), False, 11.0).activated, "a")
         self.assertIsNone(self.sel.update(self.buttons, (50, 50), False, 11.2).activated)
         self.assertEqual(self.sel.update(self.buttons, (50, 50), False, 12.2).activated, "a")
+
+
+class PinchTrackerTests(unittest.TestCase):
+    def test_multi_hand_tracking(self):
+        tracker = PinchTracker()
+        h0 = make_state(HandPose.POINT, hand_id=0)
+        h0.landmarks = make_landmarks(fingers=(0, 1, 0, 0, 0), pinch=True)
+        h1 = make_state(HandPose.POINT, hand_id=1)
+        h1.landmarks = make_landmarks(fingers=(0, 1, 0, 0, 0), pinch=False)
+
+        res = tracker.update([h0, h1])
+        self.assertTrue(res[0])
+        self.assertFalse(res[1])
+        self.assertTrue(tracker.is_pinching(0))
+        self.assertFalse(tracker.is_pinching(1))
+
+    def test_pruning_vanished_hands(self):
+        tracker = PinchTracker()
+        h0 = make_state(HandPose.POINT, hand_id=0)
+        h1 = make_state(HandPose.POINT, hand_id=1)
+        tracker.update([h0, h1])
+        self.assertEqual(len(tracker.detectors), 2)
+
+        # Hand 1 disappears
+        tracker.update([h0])
+        self.assertEqual(len(tracker.detectors), 1)
+        self.assertIn(0, tracker.detectors)
+        self.assertNotIn(1, tracker.detectors)
+        self.assertFalse(tracker.is_pinching(1))
 
 
 if __name__ == "__main__":

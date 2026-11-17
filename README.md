@@ -59,7 +59,7 @@ There are three modes (the menu icons are Voice Assistant, Camera and Canvas):
 | **Hand tracking** | Tracks up to two hands (21 landmarks each) from the default webcam and draws the hand skeleton over them (press `h` to hide it) |
 | **Gesture menu** | A menu with Voice Assistant, Camera and Canvas icons. Hold your fingertip on an icon until the bar fills, or pinch to click. |
 | **Camera mode** | Hold a peace sign for under a second, then a 3-second countdown saves a photo. A thumbs up toggles continuous capture. A Capture button does the same by hand. Photos are saved without any overlay into a timestamped session folder under `album/`. |
-| **Canvas (paint) mode** | Pinch to draw in the air, five colours (buttons or swipe), pen size, Undo, Redo, Clear, Save as PNG, an **eraser** (hold an open palm over the ink), and **Identify**: it guesses circles, triangles, squares and rectangles on your machine, and asks Gemini when it is unsure |
+| **Canvas (paint) mode** | Pinch to draw in the air, five colours (buttons or swipe), pen size, Undo, Redo, Clear, Save as PNG, an **eraser** (hold an open palm over the ink), two-hand pinch **zoom and pan** (50% to 400%, with a `1:1` reset button and canvas boundary frame), and **Identify**: it guesses circles, triangles, squares and rectangles on your machine, and asks Gemini when it is unsure |
 | **Air Mouse** | Control the desktop cursor system-wide with your hand. Disengaged by default; hold open palm for 1s to engage clutch. Pinch index for left click/drag (with click anchoring), pinch middle for right click, peace sign to scroll. Disengages on fist, hand loss, physical mouse takeover, or global F12 panic key. Displays via compact non-activating HUD. |
 | **Presenter mode** | Control slide shows hands-free while another program (PowerPoint, Google Slides, PDF viewer) is focused. Runs as a non-activating HUD showing the target window name. Arm/disarm with 1.0s thumbs-up. Swipe right/left for slides, hold fist for black screen (`b`), hold palm for white screen (`w`). Auto-disarms after 30s with no hand. |
 | **Media mode** | Control music hands-free: swipe right or left for next or previous track, hold an open palm to play or pause, pinch and move up or down to change the volume. On-screen buttons do the same. |
@@ -140,6 +140,8 @@ The thresholds, smoothing and shape-recognition rules are explained in [METHODOL
 | Click | Pinch thumb and index finger together | Selects the button under the cursor |
 | Activate | Hold the cursor on a button until the bar fills | Opens that mode |
 | Draw (Canvas) | Pinch away from the toolbar | Draws; release to end the stroke |
+| Zoom and pan (Canvas) | Pinch thumb + index with BOTH hands (hold 0.2 s) | Spreading/closing zooms about hands; moving both hands pans |
+| Reset zoom (Canvas) | Select `1:1` button in toolbar | Resets canvas zoom and pan back to 100% |
 | Change colour (Canvas) | Swipe left or right | Previous or next colour |
 | Take a photo (Camera) | Peace sign, held briefly | Countdown, then saves a photo |
 | Continuous capture (Camera) | Thumbs up | Toggles it on or off |
@@ -208,6 +210,7 @@ Computer-Vision-Project/
 ├── foreground.py           Foreground window detection and global F12 panic key
 ├── air_mouse.py            Desktop air mouse logic (clutch engage, anchoring, safety)
 ├── presenter.py            Presenter logic (slide swipes, black/white screens, safety gates)
+├── canvas_view.py          Canvas zoom/pan affine math and two-hand navigator
 ├── scripts/hud_demo.py     Manual QA script for HUD window, foreground tracking, and cursor motion
 ├── camera_mode.py          Camera mode: peace sign, countdown, sessions, continuous capture
 ├── media_mode.py           Media mode: swipes, palm, pinch volume, personal gestures
