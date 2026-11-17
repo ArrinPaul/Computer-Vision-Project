@@ -10,15 +10,22 @@ from comtypes import CLSCTX_ALL
 class SystemController:
     def __init__(self):
         self.volume_controller = self.setup_volume_control()
-    
-    def setup_volume_control(self):
-        devices = AudioUtilities.GetSpeakers()
-        interface = devices.Activate(
-            IAudioEndpointVolume._iid_, 
-            CLSCTX_ALL, 
-            None
-        )
+
+    @staticmethod
+    def endpoint_volume_from(device):
+        """The volume interface of an audio device. Current pycaw returns a
+        wrapper that exposes .EndpointVolume; older versions return a COM
+        device that has .Activate (which the wrapper no longer has)."""
+        if hasattr(device, "EndpointVolume"):
+            return device.EndpointVolume
+        interface = device.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
         return cast(interface, POINTER(IAudioEndpointVolume))
+
+    def setup_volume_control(self):
+        try:
+            return self.endpoint_volume_from(AudioUtilities.GetSpeakers())
+        except Exception:
+            return None
     
     def open_application(self, app_name):
         apps = {
@@ -53,23 +60,31 @@ class SystemController:
         return f"{app_name} not found"
 
     def volume_up(self):
+        if not self.volume_controller:
+            return "Volume control not available"
         current_vol = self.volume_controller.GetMasterVolumeLevelScalar()
         new_vol = min(1.0, current_vol + 0.1)
         self.volume_controller.SetMasterVolumeLevelScalar(new_vol, None)
         return f"Volume increased to {int(new_vol*100)}%"
 
     def volume_down(self):
+        if not self.volume_controller:
+            return "Volume control not available"
         current_vol = self.volume_controller.GetMasterVolumeLevelScalar()
         new_vol = max(0.0, current_vol - 0.1)
         self.volume_controller.SetMasterVolumeLevelScalar(new_vol, None)
         return f"Volume decreased to {int(new_vol*100)}%"
 
     def mute(self):
+        if not self.volume_controller:
+            return "Volume control not available"
         is_muted = self.volume_controller.GetMute()
         self.volume_controller.SetMute(not is_muted, None)
         return "Muted" if not is_muted else "Unmuted"
 
     def set_volume(self, level):
+        if not self.volume_controller:
+            return "Volume control not available"
         vol = max(0.0, min(1.0, float(level)/100))
         self.volume_controller.SetMasterVolumeLevelScalar(vol, None)
         return f"Volume set to {level}%"

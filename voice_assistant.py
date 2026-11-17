@@ -5,6 +5,8 @@ import time
 import numpy as np
 from utils import load_icon, overlay_image, is_point_in_rect
 from llm_service import LLMService
+from media_actions import MediaActions
+from voice_tools import CommandInterpreter, ToolExecutor
 from gtts import gTTS
 import queue
 import tempfile
@@ -339,9 +341,24 @@ class SpeechRecognizer:
     def __init__(self, config: VoiceAssistantConfig):
         self.config = config
         self.recognizer = sr.Recognizer()
-        self.mic = sr.Microphone()
         self.logger = logging.getLogger(__name__)
-        self._calibrate_microphone()
+        self.mic = None
+        try:
+            self.mic = sr.Microphone()
+        except (AttributeError, OSError, ImportError) as e:
+            self.logger.warning(f"PyAudio microphone unavailable ({e}); trying sounddevice")
+            try:
+                from mic_fallback import SoundDeviceMicrophone
+
+                self.mic = SoundDeviceMicrophone()
+                self.logger.info("Using sounddevice microphone fallback")
+            except Exception as e2:
+                self.logger.warning(
+                    f"No microphone available ({e2}). Install PyAudio or `pip install sounddevice`."
+                )
+                self.mic = None
+        if self.mic is not None:
+            self._calibrate_microphone()
 
     def _calibrate_microphone(self):
         """Calibrate microphone for ambient noise"""
@@ -354,6 +371,8 @@ class SpeechRecognizer:
 
     def recognize_speech(self) -> Tuple[Optional[str], str]:
         """Recognize speech with retry logic and detailed error handling"""
+        if self.mic is None:
+            return None, "Microphone not available"
         for attempt in range(self.config.retry_attempts):
             try:
                 with self.mic as source:
@@ -400,26 +419,13 @@ class CommandProcessor:
         self.system = system_controller
         self.logger = logging.getLogger(__name__)
 
-        # Command validation whitelist
-        self.allowed_system_commands = {
-            "search",
-            "google",
-            "open",
-            "close",
-            "volume",
-            "mute",
-            "play",
-            "pause",
-            "next",
-            "previous",
-            "press",
-            "type",
-            "move",
-            "click",
-            "scroll",
-            "screenshot",
-            "lock",
-        }
+        # Spoken commands that need a spoken "confirm" before they run,
+        # because a misheard word could lose work or type into the wrong window.
+        self.confirmation_timeout = 15.0
+        self._pending = None  # (description, action, expires_at)
+
+    _YES = {"confirm", "yes", "yeah", "yep", "do it", "go ahead", "proceed"}
+    _NO = {"cancel", "no", "nope", "stop", "never mind", "abort"}
 
     def _sanitize_input(self, command: str) -> str:
         """Sanitize user input"""
@@ -427,96 +433,125 @@ class CommandProcessor:
         sanitized = "".join(char for char in command if char.isprintable())
         return sanitized.strip()
 
-    def _validate_command(self, command: str) -> bool:
-        """Validate if command is allowed"""
-        command_words = command.lower().split()
-        if not command_words:
-            return False
+    @staticmethod
+    def _arg(command: str, *prefixes: str) -> Optional[str]:
+        """If `command` is one of `prefixes` followed by whole-word arguments,
+        return the argument text ('' when there is none); otherwise None.
+        Matching is on whole words, so "reopen x" never matches "open"."""
+        for prefix in prefixes:
+            if command == prefix:
+                return ""
+            if command.startswith(prefix + " "):
+                return command[len(prefix) + 1 :].strip()
+        return None
 
-        # Check if first word is in allowed commands
-        return any(
-            allowed in command_words[0] for allowed in self.allowed_system_commands
+    def request_confirmation(self, description: str, action) -> str:
+        """Ask the user to say "confirm" before `action` runs; returns the question to speak."""
+        return self._ask_confirmation(description, action)
+
+    def _ask_confirmation(self, description: str, action) -> str:
+        self._pending = (
+            description,
+            action,
+            time.time() + self.confirmation_timeout,
         )
+        return f"Do you want me to {description}? Say confirm or cancel."
+
+    def _resolve_pending(self, command: str) -> Optional[str]:
+        """Handle a yes/no reply to a pending confirmation, if one is waiting."""
+        if not self._pending:
+            return None
+        description, action, expires_at = self._pending
+        self._pending = None
+        if time.time() > expires_at:
+            return None  # expired: treat this utterance as a fresh command
+        if command in self._YES:
+            return action()
+        if command in self._NO:
+            return "Cancelled"
+        return None  # unrelated speech cancels the request and runs normally
 
     def handle_system_command(self, command: str) -> Optional[str]:
-        """Handle system commands with validation"""
-        sanitized_command = self._sanitize_input(command)
-
-        if not self._validate_command(sanitized_command):
+        """Handle system commands (exact-word matching, confirmation for risky ones)"""
+        cmd = self._sanitize_input(command).lower()
+        if not cmd:
             return None
 
         try:
-            # Web search commands
-            if "search for" in sanitized_command:
-                query = sanitized_command.replace("search for", "").strip()
-                encoded_query = urllib.parse.quote_plus(query)
-                webbrowser.open(f"https://www.google.com/search?q={encoded_query}")
-                return f"Searching Google for {query}"
-            elif "google" in sanitized_command:
-                query = sanitized_command.replace("google", "").strip()
-                encoded_query = urllib.parse.quote_plus(query)
-                webbrowser.open(f"https://www.google.com/search?q={encoded_query}")
-                return f"Searching Google for {query}"
-
-            # Application control
-            elif "open " in sanitized_command:
-                app = sanitized_command.replace("open ", "").strip()
-                return self.system.open_application(app)
-            elif "close " in sanitized_command:
-                app = sanitized_command.replace("close ", "").strip()
-                return self.system.close_application(app)
-
-            # Volume control
-            elif "volume up" in sanitized_command:
-                return self.system.volume_up()
-            elif "volume down" in sanitized_command:
-                return self.system.volume_down()
-            elif "mute" in sanitized_command:
-                return self.system.mute()
-            elif "set volume to " in sanitized_command:
-                level_str = (
-                    sanitized_command.replace("set volume to ", "")
-                    .replace("%", "")
-                    .strip()
-                )
-                if level_str.isdigit() and 0 <= int(level_str) <= 100:
-                    return self.system.set_volume(int(level_str))
-                return "Please specify a number between 0 and 100"
-
-            # Media control
-            elif "play" in sanitized_command or "pause" in sanitized_command:
-                return self.system.hotkey("playpause")
-            elif "next" in sanitized_command:
-                return self.system.hotkey("nexttrack")
-            elif "previous" in sanitized_command:
-                return self.system.hotkey("prevtrack")
-
-            # Input control
-            elif "press " in sanitized_command:
-                key = sanitized_command.replace("press ", "").strip()
-                return self.system.press_key(key)
-            elif "type " in sanitized_command:
-                text = sanitized_command.replace("type ", "").strip()
-                return self.system.type_text(text)
-            elif "move mouse " in sanitized_command:
-                direction = sanitized_command.replace("move mouse ", "").strip()
-                return self.system.mouse_move(direction)
-            elif "click" in sanitized_command:
-                button = "right" if "right" in sanitized_command else "left"
-                return self.system.click(button)
-            elif "scroll " in sanitized_command:
-                direction = "down" if "down" in sanitized_command else "up"
-                return self.system.scroll(direction)
-
-            # System commands
-            elif "screenshot" in sanitized_command:
-                return self.system.take_screenshot()
-            elif "lock" in sanitized_command:
-                return self.system.lock_pc()
-
+            pending_result = self._resolve_pending(cmd)
+            if pending_result is not None:
+                return pending_result
+            return self._dispatch(cmd)
         except Exception as e:
             self.logger.error(f"System command error: {e}")
             return f"Error executing command: {str(e)}"
+
+    def _dispatch(self, cmd: str) -> Optional[str]:
+        # Web search
+        query = self._arg(cmd, "search for", "google")
+        if query:
+            webbrowser.open(
+                f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}"
+            )
+            return f"Searching Google for {query}"
+
+        # Application control
+        app = self._arg(cmd, "open")
+        if app:
+            return self.system.open_application(app)
+        app = self._arg(cmd, "close")
+        if app:
+            return self._ask_confirmation(
+                f"close {app} without saving",
+                lambda: self.system.close_application(app),
+            )
+
+        # Volume control
+        if cmd in ("volume up", "louder"):
+            return self.system.volume_up()
+        if cmd in ("volume down", "quieter"):
+            return self.system.volume_down()
+        if cmd == "mute":
+            return self.system.mute()
+        level = self._arg(cmd, "set volume to")
+        if level is not None:
+            level = level.replace("%", "").replace("percent", "").strip()
+            if level.isdigit() and 0 <= int(level) <= 100:
+                return self.system.set_volume(int(level))
+            return "Please specify a number between 0 and 100"
+
+        # Media control
+        if cmd in ("play", "pause", "play pause", "play/pause"):
+            return self.system.hotkey("playpause")
+        if cmd in ("next", "next track"):
+            return self.system.hotkey("nexttrack")
+        if cmd in ("previous", "previous track"):
+            return self.system.hotkey("prevtrack")
+
+        # Input control
+        key = self._arg(cmd, "press")
+        if key:
+            return self.system.press_key(key)
+        text = self._arg(cmd, "type")
+        if text:
+            return self._ask_confirmation(
+                f"type {text}", lambda: self.system.type_text(text)
+            )
+        direction = self._arg(cmd, "move mouse")
+        if direction:
+            return self.system.mouse_move(direction)
+        if cmd in ("click", "left click"):
+            return self.system.click("left")
+        if cmd == "right click":
+            return self.system.click("right")
+        if cmd in ("scroll up", "scroll down"):
+            return self.system.scroll(cmd.split()[1])
+
+        # System commands
+        if cmd in ("screenshot", "take screenshot", "take a screenshot"):
+            return self.system.take_screenshot()
+        if cmd in ("lock", "lock pc", "lock the pc", "lock computer", "lock screen"):
+            return self._ask_confirmation("lock the PC", self.system.lock_pc)
 
         return None
 
@@ -547,6 +582,7 @@ class VoiceAssistant:
             self.command_processor = CommandProcessor(self.system)
 
             # Initialize LLM service with error handling
+            self.interpreter = None
             try:
                 self.llm_service = LLMService()
                 if not self.llm_service.enabled:
@@ -555,6 +591,16 @@ class VoiceAssistant:
                     )
                 else:
                     self.logger.info("LLM service initialized successfully")
+                    # Gemini may answer in text or call a small set of safe tools;
+                    # opening an app goes through the same spoken-confirm gate.
+                    self.interpreter = CommandInterpreter(
+                        self.llm_service,
+                        ToolExecutor(
+                            media=MediaActions(controller=self.system),
+                            system=self.system,
+                            confirm=self.command_processor.request_confirmation,
+                        ),
+                    )
             except Exception as e:
                 self.logger.error(f"Failed to initialize LLM service: {e}")
                 self.llm_service = None
@@ -819,7 +865,7 @@ class VoiceAssistant:
 
     def _handle_llm_query(self, command: str):
         """Handle LLM queries in separate thread"""
-        if not self.llm_service or not self.llm_service.enabled:
+        if not self.llm_service or not self.llm_service.enabled or self.interpreter is None:
             # Provide a simple fallback response instead of just an error
             fallback_response = self._get_fallback_response(command)
             self.result = fallback_response
@@ -832,7 +878,7 @@ class VoiceAssistant:
 
         def llm_task():
             try:
-                response = self.llm_service.generate_response(command)
+                response = self.interpreter.interpret(command)
                 self.result = response
                 self.speak(response)
             except Exception as e:
