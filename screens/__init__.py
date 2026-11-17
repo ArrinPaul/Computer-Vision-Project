@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING, Dict, Type
 
 from screens.base import (
+    AIR_MOUSE,
     CALIBRATE,
     CAMERA,
     CANVAS,
@@ -13,6 +14,7 @@ from screens.base import (
     FrameContext,
     Screen,
 )
+from screens.air_mouse import AirMouseScreen
 from screens.calibrate import CalibrateScreen
 from screens.camera import CameraScreen
 from screens.canvas import CanvasScreen
@@ -32,6 +34,7 @@ SCREEN_CLASSES: Dict[str, Type[Screen]] = {
     GESTURES: GesturesScreen,
     CALIBRATE: CalibrateScreen,
     VOICE: VoiceScreen,
+    AIR_MOUSE: AirMouseScreen,
 }
 
 
@@ -50,6 +53,7 @@ __all__ = [
     "CALIBRATE",
     "MEDIA",
     "GESTURES",
+    "AIR_MOUSE",
     "MenuScreen",
     "CanvasScreen",
     "CameraScreen",
@@ -57,6 +61,7 @@ __all__ = [
     "GesturesScreen",
     "CalibrateScreen",
     "VoiceScreen",
+    "AirMouseScreen",
     "SCREEN_CLASSES",
     "create_screens",
 ]

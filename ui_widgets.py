@@ -50,6 +50,27 @@ def make_media_icon(size: int) -> np.ndarray:
     return icon
 
 
+def make_mouse_icon(size: int) -> np.ndarray:
+    """A computer mouse glyph, drawn dynamically."""
+    icon = np.zeros((size, size, 4), np.uint8)
+    s = size / 110.0
+    # Rounded mouse body
+    cx, cy = int(55 * s), int(60 * s)
+    rx, ry = int(28 * s), int(42 * s)
+    cv2.ellipse(icon, (cx, cy), (rx, ry), 0, 0, 360, (255, 255, 255, 255), 3, cv2.LINE_AA)
+    # Scroll wheel / divider line
+    top_y = cy - ry
+    cv2.line(icon, (cx, top_y), (cx, cy - int(10 * s)), (255, 255, 255, 255), 2, cv2.LINE_AA)
+    cv2.rectangle(
+        icon,
+        (cx - int(3 * s), cy - int(24 * s)),
+        (cx + int(3 * s), cy - int(10 * s)),
+        (255, 255, 255, 255),
+        -1,
+    )
+    return icon
+
+
 def get_icon(name: str, size: int = 110, cache: Optional[dict] = None) -> Optional[np.ndarray]:
     """Load or generate an RGBA icon, resizing to size x size."""
     storage = cache if cache is not None else _ICON_CACHE
@@ -64,6 +85,8 @@ def get_icon(name: str, size: int = 110, cache: Optional[dict] = None) -> Option
             icon = cv2.cvtColor(icon, cv2.COLOR_BGR2BGRA)
     if icon is None and name == "media_icon.png":
         icon = make_media_icon(size)
+    elif icon is None and name == "mouse_icon.png":
+        icon = make_mouse_icon(size)
     storage[key] = icon
     return icon
 

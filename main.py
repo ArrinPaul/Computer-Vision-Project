@@ -10,6 +10,7 @@ import time
 
 import cv2
 
+from foreground import PANIC_VK, key_is_down
 from gesture_app import GestureApp
 from hand_tracker_enhanced import HandTrackerEnhanced
 from idle import IdleGovernor
@@ -63,6 +64,8 @@ def main() -> int:
                     hands = []  # idle: skip the costly tracking on most frames
             app.idle = governor.idle(now)
             with stats.stage("app"):
+                if app.hud_mode_active and key_is_down(PANIC_VK):
+                    app.stop_hud_mode()
                 out = app.step(frame, hands, now)
             if show_stats:
                 stats.draw(out)

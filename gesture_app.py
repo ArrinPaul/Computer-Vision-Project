@@ -25,7 +25,9 @@ from interaction import (
 from media_actions import MediaActions
 from media_mode import MediaMode
 from module_manager import ModuleManager
+from hud_window import HudWindow
 from screens import (
+    AIR_MOUSE,
     CALIBRATE,
     CAMERA,
     CANVAS,
@@ -53,7 +55,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Re-export mode constants for backward compatibility
 MENU, CANVAS, CAMERA, VOICE, CALIBRATE = MENU, CANVAS, CAMERA, VOICE, CALIBRATE
-MEDIA, GESTURES = MEDIA, GESTURES
+MEDIA, GESTURES, AIR_MOUSE = MEDIA, GESTURES, AIR_MOUSE
 ERASER_RADIUS = 48
 
 
@@ -117,6 +119,7 @@ class GestureApp:
         self._tutorial_saved = self.settings.tutorial_done
         self.calibrator = Calibrator()
         self.help_open = False
+        self.hud = HudWindow("Gesture Control")
 
         self.actions = actions if actions is not None else MediaActions(album_dir=self.save_dir)
         self.library = library if library is not None else GestureLibrary.load()
@@ -164,6 +167,14 @@ class GestureApp:
 
         # Screens registry
         self.screens: Dict[str, Screen] = create_screens(self)
+
+    @property
+    def hud_mode_active(self) -> bool:
+        return self.mode == AIR_MOUSE and hasattr(self, "hud") and self.hud.active
+
+    def stop_hud_mode(self) -> None:
+        if self.hud_mode_active:
+            self._back_to_menu()
 
     # ------------------------------------------------------------ compatibility properties
 
@@ -410,6 +421,11 @@ class GestureApp:
 
     def cleanup(self) -> None:
         self._end_stroke()
+        if hasattr(self, "hud") and self.hud:
+            try:
+                self.hud.leave()
+            except Exception:
+                pass
         for m in self.legacy.values():
             m.close()
         try:

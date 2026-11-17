@@ -60,6 +60,7 @@ There are three modes (the menu icons are Voice Assistant, Camera and Canvas):
 | **Gesture menu** | A menu with Voice Assistant, Camera and Canvas icons. Hold your fingertip on an icon until the bar fills, or pinch to click. |
 | **Camera mode** | Hold a peace sign for under a second, then a 3-second countdown saves a photo. A thumbs up toggles continuous capture. A Capture button does the same by hand. Photos are saved without any overlay into a timestamped session folder under `album/`. |
 | **Canvas (paint) mode** | Pinch to draw in the air, five colours (buttons or swipe), pen size, Undo, Redo, Clear, Save as PNG, an **eraser** (hold an open palm over the ink), and **Identify**: it guesses circles, triangles, squares and rectangles on your machine, and asks Gemini when it is unsure |
+| **Air Mouse** | Control the desktop cursor system-wide with your hand. Disengaged by default; hold open palm for 1s to engage clutch. Pinch index for left click/drag (with click anchoring), pinch middle for right click, peace sign to scroll. Disengages on fist, hand loss, physical mouse takeover, or global F12 panic key. Displays via compact non-activating HUD. |
 | **Media mode** | Control music hands-free: swipe right or left for next or previous track, hold an open palm to play or pause, pinch and move up or down to change the volume. On-screen buttons do the same. |
 | **Personal gestures** | Teach the app your own hand poses (Media mode > My gestures): record a pose, pick what it does, and it runs when you hold the pose in Media mode. Only a short list of safe actions is available (play/pause, next, previous, volume, mute, screenshot). |
 | **Auto-pause** | After 8 seconds with no hand in view, hand tracking drops to about 4 checks a second (it saves roughly 40 to 70% of a CPU core on the test machine) and wakes the moment your hand returns. A small "Idle" marker shows while paused. |
@@ -145,6 +146,13 @@ The thresholds, smoothing and shape-recognition rules are explained in [METHODOL
 | Next / previous track (Media) | Swipe right / left | Sends the media key |
 | Play / pause (Media) | Hold an open palm | Sends the media key, once per hold |
 | Volume (Media) | Pinch, then move up or down | Raises or lowers the volume from where you started |
+| Engage Air Mouse | Open palm facing camera for 1.0 s | Engages desktop cursor control (HUD turns blue) |
+| Move desktop cursor | Move engaged hand in view | Cursor follows hand motion on screen |
+| Left click / drag | Pinch thumb + index finger (<120 ms tap = click, hold = drag) | Left clicks or drags desktop target |
+| Right click | Pinch thumb + middle finger | Right clicks desktop target |
+| Scroll | Peace sign (index + middle extended) moved vertically | Scrolls active desktop window |
+| Disengage Air Mouse | Closed fist (0.7 s), move real mouse, or press F12 | Immediately releases clutch and halts cursor |
+| Exit Air Mouse | Two open palms held for 1.5 s, or press Esc / F12 | Closes Air Mouse and returns to menu |
 
 **Voice commands** (the command must start with one of these words; others go to Gemini)
 

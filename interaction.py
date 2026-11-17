@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass
 from typing import List, Optional, Sequence, Tuple
 
-WRIST, THUMB_TIP, INDEX_TIP, MIDDLE_MCP = 0, 4, 8, 9
+WRIST, THUMB_TIP, INDEX_TIP, MIDDLE_MCP, MIDDLE_TIP = 0, 4, 8, 9, 12
 
 
 def hand_scale(landmarks: Sequence[Sequence[float]]) -> float:
@@ -87,9 +87,15 @@ class PinchDetector:
     near the threshold does not flicker the pinch on and off.
     """
 
-    def __init__(self, engage: float = 0.25, release: float = 0.40):
+    def __init__(
+        self,
+        engage: float = 0.25,
+        release: float = 0.40,
+        finger_tip: int = INDEX_TIP,
+    ):
         self.engage = engage
         self.release = release
+        self.finger_tip = finger_tip
         self.active = False
 
     def update(self, landmarks: Optional[Sequence[Sequence[float]]]) -> bool:
@@ -97,8 +103,8 @@ class PinchDetector:
             self.active = False
             return False
         gap = math.hypot(
-            landmarks[THUMB_TIP][0] - landmarks[INDEX_TIP][0],
-            landmarks[THUMB_TIP][1] - landmarks[INDEX_TIP][1],
+            landmarks[THUMB_TIP][0] - landmarks[self.finger_tip][0],
+            landmarks[THUMB_TIP][1] - landmarks[self.finger_tip][1],
         ) / hand_scale(landmarks)
         if self.active:
             self.active = gap < self.release

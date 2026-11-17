@@ -71,7 +71,7 @@ class SafeInput:
         self._min_mouse_interval = 1.0 / max_mouse_rate if max_mouse_rate > 0 else 0.0
         self._min_key_interval = 1.0 / max_key_rate if max_key_rate > 0 else 0.0
 
-        self._last_mouse_time = 0.0
+        self._last_move_time = 0.0
         self._last_key_time = 0.0
 
         self.buttons_down: Set[str] = set()
@@ -84,9 +84,9 @@ class SafeInput:
 
     def move_to(self, x: int, y: int) -> None:
         now = self.time_fn()
-        if now - self._last_mouse_time < self._min_mouse_interval:
-            return  # Drop rate-limited mouse event
-        self._last_mouse_time = now
+        if now - self._last_move_time < self._min_mouse_interval:
+            return  # Drop rate-limited mouse movement
+        self._last_move_time = now
 
         w, h = self.screen_size()
         clamped_x = max(0, min(x, w - 1))
@@ -96,28 +96,16 @@ class SafeInput:
     def mouse_down(self, button: str) -> None:
         if button not in ("left", "right"):
             raise ValueError(f"Unsupported mouse button: {button}")
-        now = self.time_fn()
-        if now - self._last_mouse_time < self._min_mouse_interval:
-            return
-        self._last_mouse_time = now
         self.buttons_down.add(button)
         self.backend.mouse_down(button)
 
     def mouse_up(self, button: str) -> None:
         if button not in ("left", "right"):
             raise ValueError(f"Unsupported mouse button: {button}")
-        now = self.time_fn()
-        if now - self._last_mouse_time < self._min_mouse_interval:
-            return
-        self._last_mouse_time = now
         self.buttons_down.discard(button)
         self.backend.mouse_up(button)
 
     def scroll(self, clicks: int) -> None:
-        now = self.time_fn()
-        if now - self._last_mouse_time < self._min_mouse_interval:
-            return
-        self._last_mouse_time = now
         self.backend.scroll(clicks)
 
     def press(self, key: str) -> None:

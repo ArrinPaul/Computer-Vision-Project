@@ -20,6 +20,7 @@ VOICE = "voice"
 CALIBRATE = "calibrate"
 MEDIA = "media"
 GESTURES = "gestures"
+AIR_MOUSE = "air_mouse"
 
 
 @dataclass
