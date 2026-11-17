@@ -56,11 +56,15 @@ There are three modes (the menu icons are Voice Assistant, Camera and Canvas):
 
 | Area | What it does |
 | :--- | :--- |
-| **Hand tracking** | Tracks one hand (21 landmarks) from the default webcam, with position smoothing and a short gesture history |
-| **Gesture menu** | A menu with Voice Assistant, Camera and Canvas icons. Hover for 2 seconds to activate, or pinch to click. Every mode has a return button in the top-left corner. |
-| **Camera mode** | Intended: a peace sign (held briefly) starts a 3-second countdown and saves a photo, and a thumbs up toggles continuous capture. Photos go into a timestamped session folder under `album/`. The peace-sign detector currently cannot trigger (see [Project status](#project-status)). |
-| **Canvas (paint) mode** | Air drawing with a six-color palette, plus shape recognition for circles, triangles, squares, rectangles and a few other outlines |
-| **Voice assistant** | Speech recognition, spoken replies (gTTS, pyttsx3 or Windows SAPI), a fixed set of PC commands and Gemini answers to general questions |
+| **Hand tracking** | Tracks up to two hands (21 landmarks each) from the default webcam and draws the hand skeleton over them (press `h` to hide it) |
+| **Gesture menu** | A menu with Voice Assistant, Camera and Canvas icons. Hold your fingertip on an icon until the bar fills, or pinch to click. |
+| **Camera mode** | Hold a peace sign for under a second, then a 3-second countdown saves a photo. A thumbs up toggles continuous capture. A Capture button does the same by hand. Photos are saved without any overlay into a timestamped session folder under `album/`. |
+| **Canvas (paint) mode** | Pinch to draw in the air, five colours (buttons or swipe), pen size, Undo, Redo, Clear, Save as PNG, an **eraser** (hold an open palm over the ink), and **Identify**: it guesses circles, triangles, squares and rectangles on your machine, and asks Gemini when it is unsure |
+| **Media mode** | Control music hands-free: swipe right or left for next or previous track, hold an open palm to play or pause, pinch and move up or down to change the volume. On-screen buttons do the same. |
+| **Personal gestures** | Teach the app your own hand poses (Media mode > My gestures): record a pose, pick what it does, and it runs when you hold the pose in Media mode. Only a short list of safe actions is available (play/pause, next, previous, volume, mute, screenshot). |
+| **Auto-pause** | After 8 seconds with no hand in view, hand tracking drops to about 4 checks a second (it saves roughly 40 to 70% of a CPU core on the test machine) and wakes the moment your hand returns. A small "Idle" marker shows while paused. |
+| **Comfort and setup** | A first-run tutorial (press `T` to replay it). A 4-corner **calibration** (button in the menu, or `C`) that stretches your comfortable hand area over the whole screen. A **preferred hand** setting for left-handed use (`L`). Sound cues (`M` to mute). A help screen (`?`). All choices are remembered in `settings.json`. |
+| **Voice assistant** | Speech recognition and spoken replies. Exact phrases ("volume up", "open notepad") work offline. Anything else goes to Gemini, which can answer a question or use a short list of safe tools, so "turn it up a bit", "skip this song" or "look up pasta recipes" work too. |
 | **System control** | Open or close apps, volume, mute, media keys, press keys, type text, move or click the mouse, scroll, screenshot and lock the PC |
 | **Offline behaviour** | With no Gemini key, the assistant still handles PC commands and gives simple canned replies |
 
@@ -89,34 +93,37 @@ Then run it:
 python main.py
 ```
 
-Press `q` in the window to quit. `d` toggles a debug overlay.
+Keys in the window: `q` or `Esc` quit, `?` help, `h` show or hide the hand lines, `f` show or hide speed stats, `c` calibrate, `l` preferred hand, `m` sound, `t` replay the tutorial, `s` skip it. The first time you start, a short tutorial shows how to point and pinch.
 
 Notes on installing:
 
 - `pyaudio` often fails to install with pip on Windows. If it does, install a prebuilt wheel (for example `pip install pipwin` and then `pipwin install pyaudio`).
-- The project uses MediaPipe's `mp.solutions.hands` API, which works with MediaPipe 0.10.x. Newer releases may remove it.
-- `torch`, `torchvision` and `transformers` are in `requirements.txt` but the current code does not use them (see [Project status](#project-status)). You can skip them to save several gigabytes.
+- Hand tracking uses MediaPipe's Tasks API and the model in `models/hand_landmarker.task`, so current MediaPipe releases work.
+- If `pyaudio` will not install, the app falls back to `sounddevice` (already in `requirements.txt`).
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    CAM[Webcam] --> HT[HandTracker<br/>MediaPipe landmarks]
-    HT --> G[Gesture logic<br/>pinch · point · peace · thumbs up]
-    G --> M[Main menu<br/>hover or pinch to choose]
-    M --> C[Camera module]
-    M --> P[Canvas module]
+    CAM[Webcam] --> HT[HandTrackerEnhanced<br/>MediaPipe landmarks, 2 hands]
+    HT --> G[GestureEngine<br/>poses · swipes · cooldowns]
+    HT --> PD[Pinch detector<br/>scaled to hand size]
+    G --> APP[GestureApp]
+    PD --> APP
+    APP --> M[Menu<br/>hold or pinch to choose]
+    M --> C[Canvas mode]
+    M --> P[Camera mode]
     M --> V[Voice assistant]
     V --> S[Speech recognition]
-    S --> CP[Command processor<br/>allow-list]
+    S --> CP[Command processor<br/>exact words + confirm]
     S --> LLM[Gemini]
     CP --> SYS[System controller<br/>apps · keys · volume]
     V --> TTS[Text to speech]
 ```
 
-1. `main.py` reads frames, flips them like a mirror, and asks `HandTracker` for hand landmarks.
-2. The fingertip position is scaled to the window and smoothed, and gestures are detected from landmark distances.
-3. The menu hands control to one module. Each module gets the frame and the landmarks and draws its own interface.
+1. `main.py` reads frames, flips them like a mirror, and asks `HandTrackerEnhanced` for the hands.
+2. `GestureApp.step()` smooths the fingertip, detects a pinch (relative to hand size, with a release margin so it does not flicker) and routes everything to the active mode.
+3. Canvas and Camera are drawn by the app itself. The voice assistant keeps its own screen and is called with the hand landmarks.
 4. The voice assistant listens, then either runs a recognized PC command or sends the question to Gemini and speaks the answer.
 
 The thresholds, smoothing and shape-recognition rules are explained in [METHODOLOGY.md](./METHODOLOGY.md).
@@ -128,10 +135,16 @@ The thresholds, smoothing and shape-recognition rules are explained in [METHODOL
 | Gesture | How | Effect |
 | :--- | :--- | :--- |
 | Move cursor | Point with the index finger | Cursor follows your fingertip |
-| Click | Pinch thumb and index finger together briefly | Selects what is under the cursor |
-| Activate | Hover over an icon for 2 seconds | Opens that mode |
-| Take a photo | Peace sign, held briefly (Camera mode) | Countdown, then saves a photo. **Currently not detected, see Project status.** |
-| Continuous capture | Thumbs up (Camera mode) | Toggles it on or off |
+| Click | Pinch thumb and index finger together | Selects the button under the cursor |
+| Activate | Hold the cursor on a button until the bar fills | Opens that mode |
+| Draw (Canvas) | Pinch away from the toolbar | Draws; release to end the stroke |
+| Change colour (Canvas) | Swipe left or right | Previous or next colour |
+| Take a photo (Camera) | Peace sign, held briefly | Countdown, then saves a photo |
+| Continuous capture (Camera) | Thumbs up | Toggles it on or off |
+| Erase (Canvas) | Hold an open palm over the drawing | Rubs out ink; one Undo brings it back |
+| Next / previous track (Media) | Swipe right / left | Sends the media key |
+| Play / pause (Media) | Hold an open palm | Sends the media key, once per hold |
+| Volume (Media) | Pinch, then move up or down | Raises or lowers the volume from where you started |
 
 **Voice commands** (the command must start with one of these words; others go to Gemini)
 
@@ -161,50 +174,71 @@ Never commit `.env`. It is already in `.gitignore`.
 
 ```text
 Computer-Vision-Project/
-├── main.py              Entry point, main menu, cursor and click logic
-├── hand_tracker.py      MediaPipe wrapper and gesture detection
-├── camera_module.py     Photo capture mode
-├── canvas_module.py     Canvas (paint) mode and shape recognition
-├── voice_assistant.py   Speech in and out, command processing, Gemini replies
-├── llm_service.py       Gemini client with a short response cache
-├── system_controller.py Windows actions: apps, keys, mouse, volume, lock
-├── ui_theme.py          Colors and drawing helpers
-├── utils.py             Icon loading and small helpers
-├── voice_config.json    Voice assistant settings
-├── assets/              Menu icons
-├── album/               Per-session photo folders
-├── *_old.py, hand_tracker_new.py   Earlier versions kept for reference
+├── main.py                 Entry point: camera loop, hand tracking, window
+├── gesture_app.py          The app: menu, Canvas mode, Camera mode, voice wrapper
+├── camera_mode.py          Camera mode: peace sign, countdown, sessions, continuous capture
+├── media_mode.py           Media mode: swipes, palm, pinch volume, personal gestures
+├── media_actions.py        The allow-list of PC actions gestures may trigger
+├── gesture_trainer.py      Personal gestures: features, recorder, recognition
+├── shape_recognition.py    On-device shape guess for Identify
+├── hand_overlay.py         Hand skeleton, cursor and info panel drawing
+├── settings.py             Saved preferences (settings.json)
+├── calibration.py          Active-area mapping and the 4-corner wizard
+├── tutorial.py             First-run tutorial
+├── sounds.py               Sound cues
+├── perf.py                 Frame-time stats overlay (F)
+├── idle.py                 Auto-pause when no hand is in view
+├── voice_tools.py          Gemini tool calls: allow-list, validation, confirm gate
+├── interaction.py          Cursor smoothing, pinch detection, hover/pinch selection
+├── hand_tracker_enhanced.py, gesture_engine.py, module_manager.py   Core (two hands, swipes, plugins)
+├── canvas_module_enhanced.py   Drawing canvas, layers, undo
+├── voice_assistant.py      Speech in and out, command processing, Gemini replies
+├── mic_fallback.py         sounddevice microphone when PyAudio is missing
+├── gemini_client.py, llm_service.py, ai_drawing_analyzer.py   Gemini access
+├── system_controller.py    Windows actions: apps, keys, mouse, volume, lock
+├── voice_config.json       Voice assistant settings
+├── models/                 MediaPipe hand model
+├── assets/                 Menu icons
+├── album/                  Saved photos and drawings
+├── tests/                  Unit and end-to-end tests (no webcam needed)
+├── archive/                Retired files: the old single-hand app and broken entry points
 └── LICENSE
 ```
 
+The other generation-2 files (`calibration_system.py`, `recording_system.py`, `ui_system.py`, `performance_monitor.py`, `config_manager.py`, `deployment_system.py`, `*_demo.py`) are not used by `main.py` yet.
+
 ## Safety
 
-The voice assistant can act on your PC, so treat it like a remote control with no confirmation step.
+The voice assistant can act on your PC. What it can and cannot do:
 
-- **Commands run as soon as speech is recognized.** A misheard word can open or close the wrong program, press keys or type text into whatever window is focused.
-- **`close <app>` kills any process with that name**, without saving its work. **`open <name>` tries to start any program on your PATH** that matches what was heard.
-- **Shutdown and restart exist in code but are not reachable by voice.** The command allow-list does not include them.
-- **Gemini answers are only spoken, never executed.** The model's reply is not turned into PC commands.
-- **A microphone and webcam are always on while it runs.** Photos are saved locally. Questions are sent to Google when Gemini is enabled.
+- **Exact phrases run as soon as they are recognized**, so a misheard word can open the wrong program or press a key. The risky ones ask first: `close <app>`, `type <text>` and `lock` wait for you to say "confirm" (or "cancel").
+- **`open <name>` starts any program on your PATH** that matches what was heard, with no confirmation, when you say it as an exact phrase.
+- **Shutdown and restart exist in code but are not reachable by voice.**
+- **Gemini can trigger a few actions.** When a phrase is not an exact command, Gemini may call one of six tools: media keys, relative volume, exact volume, screenshot, web search, and open an application. Its requests are treated as untrusted: unknown tools and arguments are refused, values are range-checked, shells and scripting programs cannot be opened, at most three calls run per phrase, and **opening an application always asks you to say "confirm"**. Closing programs, typing, locking and shutting down are not available to Gemini at all.
+- **Media mode and personal gestures** can only run the same short list of media actions (play/pause, next, previous, volume, mute, screenshot).
+- **A microphone and webcam are always on while it runs.** Photos are saved locally. When Gemini is enabled, any spoken phrase that is not an exact command is sent to Google.
 
 Use it on a machine you can afford to experiment on, and close important work first.
 
 ## Testing
 
-There are no automated tests. All modules compile with `python -m py_compile`, but the app needs a webcam, a microphone and Windows to run, so behaviour has only been checked by hand.
+The tests need no webcam, microphone, speaker or API key: `python -m pytest tests` (about 20 seconds). They cover the voice commands, the gesture core, pinch and selection logic, smoothing, shape recognition, Camera mode, the tutorial, calibration, preferred hand, settings, sounds, and the whole app driven by scripted synthetic hands (menu, drawing, undo, save, photos), plus a per-frame time budget so the Canvas screen cannot quietly become slow again. What they cannot cover is how the thresholds feel on a real hand.
 
 ## Project status
 
-This is a working but experimental project (about 6,000 lines of Python).
+This is a working but experimental project.
 
-- **The peace-sign photo gesture cannot trigger.** `camera_module.py` receives landmarks in normalized units (0 to 1), but the peace-sign check requires the index and middle fingertips to be more than 30 apart, which only makes sense in pixels. It can never be true, so photos cannot be taken by gesture until the threshold is converted to normalized units or the landmarks are converted to pixels. The thumbs-up check does not have this problem.
+- **Peace-sign photo gesture:** fixed. The finger-spread check now scales with hand size instead of using a pixel value.
 - **Windows only.** Volume control, process handling and locking use Windows APIs.
-- **Unused heavy dependencies.** `torch`, `torchvision` and `transformers` are installed but the machine-learning branch of shape recognition is commented out. Recognition uses OpenCV contours only.
-- **Duplicate files.** `hand_tracker_new.py` is almost identical to `hand_tracker.py`, and `*_old.py` files are earlier versions. `main.py` uses `hand_tracker.py`.
-- **Gemini model name** `gemini-1.5-flash` is hard-coded and may need updating if Google retires it.
-- **No confirmation for risky voice commands** (see [Safety](#safety)).
+- **Dependencies:** `torch`, `torchvision`, `transformers` and other unused packages were removed from `requirements.txt`.
+- **One codebase:** `main.py` runs on the generation-2 core. The old single-hand app is in `archive/`. The voice assistant is the original one (with the safety fixes), wrapped by the new app. The pinch and hold thresholds were set without a real hand to tune against, so adjust them in `interaction.py` and `gesture_app.py` if they feel off.
+- **Speed:** the app's own work per frame is about 3 ms in the menu and 3 to 8 ms in Canvas (it was 38 ms in Canvas). Hand tracking (about 17 ms) is now the biggest cost, and the camera itself delivers 30 frames per second, so that is the ceiling. Cursor smoothing uses a One Euro filter: steady when your hand is still, with about 13 times less lag than the old fixed filter when it moves fast. Tracking runs on a 640-pixel-wide copy of the frame.
+- **Personal gestures are best-effort:** a pose is matched by distance to your recorded samples (threshold 0.18 in hand-size units, set in `gesture_trainer.py`). Record in the lighting and distance you will use, and pick poses that look clearly different from each other. The screen warns when a new pose looks like an existing one.
+- **Not built yet:** two-hand zoom and pan on the Canvas, and slide-show control (arrow keys would go to this app's own window, not the presentation).
+- **Gemini:** uses the `google-genai` SDK through `gemini_client.py`. Set `GEMINI_MODEL` in `.env` to change the model (default `gemini-2.5-flash`).
+- **Risky voice commands ask first:** `close`, `type` and `lock` wait for you to say "confirm" (or "cancel").
 - **`CHANGES_AFTER_GITHUB_VERSION.md`** is a development note about local commits and is not user documentation.
-- **No tests or CI.**
+- **CI:** a GitHub Actions workflow (`.github/workflows/tests.yml`) runs the tests on push.
 
 ## Troubleshooting
 
@@ -215,13 +249,15 @@ This is a working but experimental project (about 6,000 lines of Python).
 | The cursor is jumpy or lags | Poor light or a busy CPU | Improve lighting and close other heavy apps. |
 | Hand not detected | Hand is too small, too far or in low light | Move closer to the camera and keep the whole hand in view. |
 | Voice commands are ignored | Microphone not found or the speech service is unreachable | Check the default microphone and your connection, and look at `voice_assistant.log`. |
-| "AI service is not available" | `GEMINI_API_KEY` missing or invalid | Add a valid key to `.env`. |
+| "AI service is not available" | `GEMINI_API_KEY` missing | Add a key to `.env`. |
+| "Authentication error" | The key in `.env` is invalid, expired or revoked (Google replies `API_KEY_INVALID`) | Create a new key in Google AI Studio and replace it in `.env`. |
 
 ## Documentation
 
 | Document | Purpose |
 | :--- | :--- |
 | [METHODOLOGY.md](METHODOLOGY.md) | Gesture thresholds, smoothing, shape recognition and the voice command pipeline |
+| [docs/plan/](docs/plan/README.md) | Implementation plan for the remaining features, written so AI agents can pick up one feature each |
 | [CHANGES_AFTER_GITHUB_VERSION.md](CHANGES_AFTER_GITHUB_VERSION.md) | Development note about local changes |
 
 ## Contributing
