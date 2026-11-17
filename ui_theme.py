@@ -1,5 +1,5 @@
 """
-Enhanced UI Theme and Constants for Vision Jarvis
+Enhanced UI Theme and Constants for Gesture Control
 Provides modern, responsive UI styling with dark theme and animations
 """
 

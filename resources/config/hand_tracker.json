@@ -1,0 +1,15 @@
+{
+  "name": "hand_tracker",
+  "description": "Default configuration for hand_tracker",
+  "settings": {
+    "max_hands": 2,
+    "detection_confidence": 0.8,
+    "tracking_confidence": 0.7,
+    "static_image_mode": false,
+    "enable_kalman": true,
+    "history_size": 10
+  },
+  "metadata": {
+    "type": "default"
+  }
+}

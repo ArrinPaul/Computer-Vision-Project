@@ -1,0 +1,13 @@
+{
+  "name": "modules",
+  "description": "Default configuration for modules",
+  "settings": {
+    "auto_start": false,
+    "module_timeout": 30.0,
+    "max_concurrent": 3,
+    "pause_on_error": true
+  },
+  "metadata": {
+    "type": "default"
+  }
+}

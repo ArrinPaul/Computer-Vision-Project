@@ -1,0 +1,14 @@
+{
+  "name": "gesture_engine",
+  "description": "Default configuration for gesture_engine",
+  "settings": {
+    "min_confidence": 0.7,
+    "swipe_velocity_threshold": 1.5,
+    "swipe_min_distance": 0.15,
+    "hold_duration": 0.5,
+    "gesture_cooldown": 0.3
+  },
+  "metadata": {
+    "type": "default"
+  }
+}

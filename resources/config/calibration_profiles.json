@@ -1,0 +1,41 @@
+{
+  "test_profile": {
+    "name": "test_profile",
+    "camera_resolution": [
+      1280,
+      720
+    ],
+    "screen_resolution": [
+      1536,
+      864
+    ],
+    "working_area": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ]
+    ],
+    "transformation_matrix": null,
+    "scale_factor": [
+      1.2,
+      1.2
+    ],
+    "offset": [
+      0.0,
+      0.0
+    ],
+    "aspect_ratio_correction": true
+  }
+}
