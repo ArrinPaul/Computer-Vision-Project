@@ -61,6 +61,7 @@ There are three modes (the menu icons are Voice Assistant, Camera and Canvas):
 | **Camera mode** | Hold a peace sign for under a second, then a 3-second countdown saves a photo. A thumbs up toggles continuous capture. A Capture button does the same by hand. Photos are saved without any overlay into a timestamped session folder under `album/`. |
 | **Canvas (paint) mode** | Pinch to draw in the air, five colours (buttons or swipe), pen size, Undo, Redo, Clear, Save as PNG, an **eraser** (hold an open palm over the ink), and **Identify**: it guesses circles, triangles, squares and rectangles on your machine, and asks Gemini when it is unsure |
 | **Air Mouse** | Control the desktop cursor system-wide with your hand. Disengaged by default; hold open palm for 1s to engage clutch. Pinch index for left click/drag (with click anchoring), pinch middle for right click, peace sign to scroll. Disengages on fist, hand loss, physical mouse takeover, or global F12 panic key. Displays via compact non-activating HUD. |
+| **Presenter mode** | Control slide shows hands-free while another program (PowerPoint, Google Slides, PDF viewer) is focused. Runs as a non-activating HUD showing the target window name. Arm/disarm with 1.0s thumbs-up. Swipe right/left for slides, hold fist for black screen (`b`), hold palm for white screen (`w`). Auto-disarms after 30s with no hand. |
 | **Media mode** | Control music hands-free: swipe right or left for next or previous track, hold an open palm to play or pause, pinch and move up or down to change the volume. On-screen buttons do the same. |
 | **Personal gestures** | Teach the app your own hand poses (Media mode > My gestures): record a pose, pick what it does, and it runs when you hold the pose in Media mode. Only a short list of safe actions is available (play/pause, next, previous, volume, mute, screenshot). |
 | **Auto-pause** | After 8 seconds with no hand in view, hand tracking drops to about 4 checks a second (it saves roughly 40 to 70% of a CPU core on the test machine) and wakes the moment your hand returns. A small "Idle" marker shows while paused. |
@@ -153,6 +154,11 @@ The thresholds, smoothing and shape-recognition rules are explained in [METHODOL
 | Scroll | Peace sign (index + middle extended) moved vertically | Scrolls active desktop window |
 | Disengage Air Mouse | Closed fist (0.7 s), move real mouse, or press F12 | Immediately releases clutch and halts cursor |
 | Exit Air Mouse | Two open palms held for 1.5 s, or press Esc / F12 | Closes Air Mouse and returns to menu |
+| Arm / Disarm Presenter | Thumbs-up held for 1.0 s | Toggles presenter mode armed state |
+| Next / previous slide | Swipe right / left while armed | Sends right / left arrow key to target window |
+| Toggle black screen | Closed fist held for 0.8 s | Sends `b` key (PowerPoint / presentation standard) |
+| Toggle white screen | Open palm held for 0.8 s | Sends `w` key |
+| Exit Presenter | Two open palms held for 1.5 s, or press Esc / F12 | Closes Presenter and restores menu |
 
 **Voice commands** (the command must start with one of these words; others go to Gemini)
 
@@ -164,6 +170,7 @@ The thresholds, smoothing and shape-recognition rules are explained in [METHODOL
 | :--- | :--- | :--- |
 | `GEMINI_API_KEY` | `.env` | Enables Gemini answers. Without it the assistant gives canned replies. |
 | `voice_config.json` | project root | Speech timeout (5 s), phrase limit (10 s), hover timeout (1.5 s), activation radius (100 px), text-to-speech language and cache size, retry settings, continuous listening and TTS preferences |
+| `presenter_allow_start_keys` | `settings.json` | Opt-in (default `false`) allowing F5 and Esc in Presenter mode key allow-list |
 
 Never commit `.env`. It is already in `.gitignore`.
 
@@ -192,11 +199,15 @@ Computer-Vision-Project/
 │   ├── media.py            Media player & volume control
 │   ├── gestures.py         Personal gestures trainer & action binder
 │   ├── calibrate.py        Active-area 4-corner calibration wizard
-│   └── voice.py            Voice assistant screen wrapper
+│   ├── voice.py            Voice assistant screen wrapper
+│   ├── air_mouse.py        Desktop Air Mouse HUD screen
+│   └── presenter.py        Slide-show presenter HUD screen
 ├── ui_widgets.py           Shared drawing widgets (buttons, toasts, hints, progress)
 ├── hud_window.py           Always-on-top non-activating HUD window (320x180)
 ├── input_backend.py        Safe OS cursor and keyboard sender (rate limits, key allow-list)
 ├── foreground.py           Foreground window detection and global F12 panic key
+├── air_mouse.py            Desktop air mouse logic (clutch engage, anchoring, safety)
+├── presenter.py            Presenter logic (slide swipes, black/white screens, safety gates)
 ├── scripts/hud_demo.py     Manual QA script for HUD window, foreground tracking, and cursor motion
 ├── camera_mode.py          Camera mode: peace sign, countdown, sessions, continuous capture
 ├── media_mode.py           Media mode: swipes, palm, pinch volume, personal gestures

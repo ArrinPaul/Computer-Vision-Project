@@ -34,6 +34,7 @@ from screens import (
     GESTURES,
     MEDIA,
     MENU,
+    PRESENTER,
     VOICE,
     CalibrateScreen,
     CameraScreen,
@@ -55,7 +56,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Re-export mode constants for backward compatibility
 MENU, CANVAS, CAMERA, VOICE, CALIBRATE = MENU, CANVAS, CAMERA, VOICE, CALIBRATE
-MEDIA, GESTURES, AIR_MOUSE = MEDIA, GESTURES, AIR_MOUSE
+MEDIA, GESTURES, AIR_MOUSE, PRESENTER = MEDIA, GESTURES, AIR_MOUSE, PRESENTER
 ERASER_RADIUS = 48
 
 
@@ -170,7 +171,7 @@ class GestureApp:
 
     @property
     def hud_mode_active(self) -> bool:
-        return self.mode == AIR_MOUSE and hasattr(self, "hud") and self.hud.active
+        return self.mode in (AIR_MOUSE, PRESENTER) and hasattr(self, "hud") and self.hud.active
 
     def stop_hud_mode(self) -> None:
         if self.hud_mode_active:

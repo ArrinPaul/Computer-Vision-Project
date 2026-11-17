@@ -17,6 +17,7 @@ DEFAULTS: Dict[str, Any] = {
     "active_area": list(DEFAULT_AREA),
     "dominant_hand": "any",
     "sound": True,
+    "presenter_allow_start_keys": False,
 }
 
 
@@ -34,7 +35,7 @@ def _valid_area(value) -> Optional[Tuple[float, float, float, float]]:
 
 def _clean(key: str, value):
     """Return a valid value for `key`, or None when `value` is not acceptable."""
-    if key in ("tutorial_done", "sound"):
+    if key in ("tutorial_done", "sound", "presenter_allow_start_keys"):
         return value if isinstance(value, bool) else None
     if key == "dominant_hand":
         return value if value in HANDS else None
@@ -98,6 +99,10 @@ class Settings:
     @property
     def sound(self) -> bool:
         return self.data["sound"]
+
+    @property
+    def presenter_allow_start_keys(self) -> bool:
+        return self.data["presenter_allow_start_keys"]
 
     @property
     def dominant_hand(self) -> str:

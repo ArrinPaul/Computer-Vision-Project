@@ -71,6 +71,25 @@ def make_mouse_icon(size: int) -> np.ndarray:
     return icon
 
 
+def make_presenter_icon(size: int) -> np.ndarray:
+    """A slide projector screen glyph, drawn dynamically."""
+    icon = np.zeros((size, size, 4), np.uint8)
+    s = size / 110.0
+    # Slide screen frame
+    x1, y1 = int(18 * s), int(22 * s)
+    x2, y2 = int(92 * s), int(72 * s)
+    cv2.rectangle(icon, (x1, y1), (x2, y2), (255, 255, 255, 255), 3, cv2.LINE_AA)
+    # Tripod stand
+    cx = int(55 * s)
+    cv2.line(icon, (cx, y2), (cx, int(90 * s)), (255, 255, 255, 255), 3, cv2.LINE_AA)
+    cv2.line(icon, (cx, int(90 * s)), (int(35 * s), int(102 * s)), (255, 255, 255, 255), 3, cv2.LINE_AA)
+    cv2.line(icon, (cx, int(90 * s)), (int(75 * s), int(102 * s)), (255, 255, 255, 255), 3, cv2.LINE_AA)
+    # Slide chart line inside
+    cv2.line(icon, (int(30 * s), int(52 * s)), (int(50 * s), int(38 * s)), (255, 255, 255, 255), 2, cv2.LINE_AA)
+    cv2.line(icon, (int(50 * s), int(38 * s)), (int(80 * s), int(58 * s)), (255, 255, 255, 255), 2, cv2.LINE_AA)
+    return icon
+
+
 def get_icon(name: str, size: int = 110, cache: Optional[dict] = None) -> Optional[np.ndarray]:
     """Load or generate an RGBA icon, resizing to size x size."""
     storage = cache if cache is not None else _ICON_CACHE
@@ -87,6 +106,8 @@ def get_icon(name: str, size: int = 110, cache: Optional[dict] = None) -> Option
         icon = make_media_icon(size)
     elif icon is None and name == "mouse_icon.png":
         icon = make_mouse_icon(size)
+    elif icon is None and name == "presenter_icon.png":
+        icon = make_presenter_icon(size)
     storage[key] = icon
     return icon
 
