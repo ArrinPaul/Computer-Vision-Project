@@ -104,31 +104,27 @@ adding an entry; play with `self._cue(name)` in the app. Tests inject `FakeSound
 * **Do not widen these lists casually.** A spec that needs a new PC action must say so, add it to
   the allow-list explicitly, and add tests that the new action cannot be reached any other way.
 
-## 4. How the app is structured today (before refactor R0)
+## 4. How the app is structured (post-refactor R0)
 
-`GestureApp` in `gesture_app.py` is one class that owns everything. Adding a screen currently means
-touching about eight places. If R0 has been merged, see `00-refactor-screens.md` for the new
-pattern instead; the steps below show what each piece is for.
+`GestureApp` in `gesture_app.py` (<400 lines) owns shared services, the mode registry (`self.screens`),
+and the per-frame event dispatch. Each screen lives in its own file under `screens/` behind the `Screen`
+base class and receives a `FrameContext` on each `step(ctx)`. Adding a screen now means:
+one new file in `screens/`, one registry entry in `screens/__init__.py`, and one menu entry.
 
-1. A mode constant (`MENU, CANVAS, CAMERA, VOICE, CALIBRATE, MEDIA, GESTURES`).
-2. A `_layout_X()` returning that screen's `Button`s (created in `__init__`).
-3. A `_step_X(frame, hand, cursor, pinching, ..., now)` that: dims/draws the camera frame, calls
-   `self.selector.update(buttons, cursor, pinching, now)`, runs its logic, draws buttons with
-   `_draw_button`, and sets `self._ui = (cursor, hand, pinching, result, drawing)` so the shared
-   code draws the cursor and the hold-progress ring.
-4. A dispatch branch in `step()`.
-5. A hook in `open_mode()` for per-entry setup.
-6. A menu tile: add to `_layout_menu()` (tiles are spaced `k * width // 5`; changing the count means
-   changing that divisor), add an icon name to the `icons` dict in `_step_menu`, and handle the id in
-   `_menu_action`. `_icon()` falls back to a generated glyph when `assets/<name>` does not exist
-   (see `_make_media_icon`).
-7. Add the screen's buttons to `center()` in `tests/app_harness.py` so tests can aim at them.
-8. Keys: `handle_key(key)` is the place for new keyboard shortcuts; `main.py` forwards every key
-   except `q`/Esc/`f`.
+`screens/`:
+* `base.py`: `Screen` base class and `FrameContext(frame, hands, hand, cursor, pinching, events, now)`.
+* `menu.py`: `MenuScreen` (+ footer buttons, tutorial overlay, help overlay).
+* `canvas.py`: `CanvasScreen` (+ eraser, shape identify, ink caching).
+* `camera.py`: `CameraScreen` (+ capture countdown, photo saving).
+* `media.py`: `MediaScreen` (+ volume, track playback).
+* `gestures.py`: `GesturesScreen` (+ personal gesture recording & binding).
+* `calibrate.py`: `CalibrateScreen` (active area wizard).
+* `voice.py`: `VoiceScreen` (wraps legacy assistant).
+`ui_widgets.py`: Pure UI functions (`draw_button`, `draw_hint`, `draw_toast`, `draw_progress_bar`, `blit`, `get_icon`).
 
 `step()` order each frame: pick primary hand -> update pinch/cursor (through the active area and
-One Euro filter) -> `GestureEngine.detect_gestures(hands)` -> tutorial update -> dispatch to the
-screen -> draw hand skeleton -> draw cursor -> draw the idle marker.
+One Euro filter) -> `GestureEngine.detect_gestures(hands)` -> tutorial update -> `self.screens[self.mode].step(ctx)`
+-> draw hand skeleton -> draw cursor -> draw idle marker.
 
 Idle: `main.py` skips tracking most frames after 8 s without a hand and sets `app.idle`.
 

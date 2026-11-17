@@ -175,7 +175,17 @@ Never commit `.env`. It is already in `.gitignore`.
 ```text
 Computer-Vision-Project/
 ├── main.py                 Entry point: camera loop, hand tracking, window
-├── gesture_app.py          The app: menu, Canvas mode, Camera mode, voice wrapper
+├── gesture_app.py          App services, mode registry, and loop dispatch (<400 lines)
+├── screens/                Dedicated screen modules behind common Screen interface
+│   ├── base.py             Base Screen class & FrameContext
+│   ├── menu.py             Menu dashboard, help & tutorial overlays
+│   ├── canvas.py           Air-drawing canvas, layers, colors, eraser, identify
+│   ├── camera.py           Camera mode, countdown, photos
+│   ├── media.py            Media player & volume control
+│   ├── gestures.py         Personal gestures trainer & action binder
+│   ├── calibrate.py        Active-area 4-corner calibration wizard
+│   └── voice.py            Voice assistant screen wrapper
+├── ui_widgets.py           Shared drawing widgets (buttons, toasts, hints, progress)
 ├── camera_mode.py          Camera mode: peace sign, countdown, sessions, continuous capture
 ├── media_mode.py           Media mode: swipes, palm, pinch volume, personal gestures
 ├── media_actions.py        The allow-list of PC actions gestures may trigger
