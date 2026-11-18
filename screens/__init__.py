@@ -7,6 +7,7 @@ from screens.base import (
     CALIBRATE,
     CAMERA,
     CANVAS,
+    GAME,
     GESTURES,
     MEDIA,
     MENU,
@@ -19,6 +20,7 @@ from screens.air_mouse import AirMouseScreen
 from screens.calibrate import CalibrateScreen
 from screens.camera import CameraScreen
 from screens.canvas import CanvasScreen
+from screens.game import GameScreen
 from screens.gestures import GesturesScreen
 from screens.media import MediaScreen
 from screens.menu import MenuScreen
@@ -38,6 +40,7 @@ SCREEN_CLASSES: Dict[str, Type[Screen]] = {
     VOICE: VoiceScreen,
     AIR_MOUSE: AirMouseScreen,
     PRESENTER: PresenterScreen,
+    GAME: GameScreen,
 }
 
 
@@ -58,6 +61,7 @@ __all__ = [
     "GESTURES",
     "AIR_MOUSE",
     "PRESENTER",
+    "GAME",
     "MenuScreen",
     "CanvasScreen",
     "CameraScreen",
@@ -67,6 +71,7 @@ __all__ = [
     "VoiceScreen",
     "AirMouseScreen",
     "PresenterScreen",
+    "GameScreen",
     "SCREEN_CLASSES",
     "create_screens",
 ]

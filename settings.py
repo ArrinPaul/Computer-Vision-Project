@@ -18,6 +18,8 @@ DEFAULTS: Dict[str, Any] = {
     "dominant_hand": "any",
     "sound": True,
     "presenter_allow_start_keys": False,
+    "ai_drawings_consent": None,
+    "game_high_score": 0,
 }
 
 
@@ -37,6 +39,10 @@ def _clean(key: str, value):
     """Return a valid value for `key`, or None when `value` is not acceptable."""
     if key in ("tutorial_done", "sound", "presenter_allow_start_keys"):
         return value if isinstance(value, bool) else None
+    if key == "ai_drawings_consent":
+        return value if (value is None or isinstance(value, bool)) else None
+    if key == "game_high_score":
+        return int(value) if (isinstance(value, int) and not isinstance(value, bool) and value >= 0) else None
     if key == "dominant_hand":
         return value if value in HANDS else None
     if key == "active_area":
@@ -103,6 +109,14 @@ class Settings:
     @property
     def presenter_allow_start_keys(self) -> bool:
         return self.data["presenter_allow_start_keys"]
+
+    @property
+    def ai_drawings_consent(self) -> Optional[bool]:
+        return self.data.get("ai_drawings_consent")
+
+    @property
+    def game_high_score(self) -> int:
+        return self.data.get("game_high_score", 0)
 
     @property
     def dominant_hand(self) -> str:

@@ -31,6 +31,7 @@ from screens import (
     CALIBRATE,
     CAMERA,
     CANVAS,
+    GAME,
     GESTURES,
     MEDIA,
     MENU,
@@ -56,7 +57,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Re-export mode constants for backward compatibility
 MENU, CANVAS, CAMERA, VOICE, CALIBRATE = MENU, CANVAS, CAMERA, VOICE, CALIBRATE
-MEDIA, GESTURES, AIR_MOUSE, PRESENTER = MEDIA, GESTURES, AIR_MOUSE, PRESENTER
+MEDIA, GESTURES, AIR_MOUSE, PRESENTER, GAME = MEDIA, GESTURES, AIR_MOUSE, PRESENTER, GAME
 ERASER_RADIUS = 48
 
 
@@ -373,7 +374,7 @@ class GestureApp:
                 ui_hand.confidence if ui_hand else 0.0,
                 ui_pinch,
                 drawing=ui_drawing,
-                hold_progress=ui_result.progress,
+                hold_progress=ui_result.progress if ui_result is not None else 0.0,
             )
         if self.idle:
             text = "Idle - show your hand to wake"

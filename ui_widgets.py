@@ -90,6 +90,23 @@ def make_presenter_icon(size: int) -> np.ndarray:
     return icon
 
 
+def make_game_icon(size: int) -> np.ndarray:
+    """A game controller glyph, drawn dynamically."""
+    icon = np.zeros((size, size, 4), np.uint8)
+    s = size / 110.0
+    cx, cy = int(55 * s), int(55 * s)
+    cv2.ellipse(icon, (cx, cy), (int(42 * s), int(26 * s)), 0, 0, 360, (255, 255, 255, 255), 3, cv2.LINE_AA)
+    dx, dy = int(36 * s), cy
+    cv2.line(icon, (dx - int(8 * s), dy), (dx + int(8 * s), dy), (255, 255, 255, 255), 3, cv2.LINE_AA)
+    cv2.line(icon, (dx, dy - int(8 * s)), (dx, dy + int(8 * s)), (255, 255, 255, 255), 3, cv2.LINE_AA)
+    bx = int(74 * s)
+    cv2.circle(icon, (bx, cy - int(6 * s)), int(3 * s), (255, 255, 255, 255), -1, cv2.LINE_AA)
+    cv2.circle(icon, (bx, cy + int(6 * s)), int(3 * s), (255, 255, 255, 255), -1, cv2.LINE_AA)
+    cv2.circle(icon, (bx - int(6 * s), cy), int(3 * s), (255, 255, 255, 255), -1, cv2.LINE_AA)
+    cv2.circle(icon, (bx + int(6 * s), cy), int(3 * s), (255, 255, 255, 255), -1, cv2.LINE_AA)
+    return icon
+
+
 def get_icon(name: str, size: int = 110, cache: Optional[dict] = None) -> Optional[np.ndarray]:
     """Load or generate an RGBA icon, resizing to size x size."""
     storage = cache if cache is not None else _ICON_CACHE
@@ -108,6 +125,8 @@ def get_icon(name: str, size: int = 110, cache: Optional[dict] = None) -> Option
         icon = make_mouse_icon(size)
     elif icon is None and name == "presenter_icon.png":
         icon = make_presenter_icon(size)
+    elif icon is None and name == "game_icon.png":
+        icon = make_game_icon(size)
     storage[key] = icon
     return icon
 

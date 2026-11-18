@@ -193,6 +193,7 @@ class IdentifyTests(AppTestCase):
     def test_identify_unsure_shape_asks_the_ai(self):
         import time
 
+        self.settings.set("ai_drawings_consent", True)
         self.enter_canvas()
         self.stroke([(0.5 + 0.004 * i, 0.5 + 0.004 * (i % 3)) for i in range(6)])  # a tiny mark
         self.stroke([(0.5, 0.9)], pinch=False)

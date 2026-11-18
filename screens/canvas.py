@@ -285,7 +285,13 @@ class CanvasScreen(Screen):
         self.app._toast_msg(f"Looks like: {name.replace('_', ' ')} ({conf:.0%})", now, 4.0)
         if conf >= 0.7 or self.app._ai_busy:
             return
-        if not self.app._analyzer_tried:
+
+        # AI fallback requires explicit user consent
+        consent = getattr(getattr(self.app, "settings", None), "ai_drawings_consent", None)
+        if consent is not True:
+            return
+
+        if not self.app._analyzer and not self.app._analyzer_tried:
             self.app._analyzer_tried = True
             try:
                 from ai_drawing_analyzer import AIDrawingAnalyzer

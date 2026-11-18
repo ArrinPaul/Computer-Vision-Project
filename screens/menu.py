@@ -7,7 +7,7 @@ import numpy as np
 
 from hand_overlay import draw_info_panel
 from interaction import Button, SelectorResult
-from screens.base import AIR_MOUSE, CAMERA, CANVAS, MEDIA, MENU, PRESENTER, VOICE, FrameContext, Screen
+from screens.base import AIR_MOUSE, CAMERA, CANVAS, GAME, MEDIA, MENU, PRESENTER, VOICE, FrameContext, Screen
 from ui_widgets import (
     ACCENT,
     APP_TITLE,
@@ -45,15 +45,16 @@ class MenuScreen(Screen):
             (VOICE, "Voice Assistant", 1),
             (CAMERA, "Camera", 2),
             (CANVAS, "Canvas", 3),
-            (MEDIA, "Media", 4),
-            (AIR_MOUSE, "Air Mouse", 5),
-            (PRESENTER, "Present", 6),
+            (GAME, "Game", 4),
+            (MEDIA, "Media", 5),
+            (AIR_MOUSE, "Air Mouse", 6),
+            (PRESENTER, "Present", 7),
         )
         buttons = []
         for bid, label, k in items:
-            cx = k * self.app.width // 7
+            cx = k * self.app.width // 8
             # hit area: round icon disc plus label plate underneath
-            buttons.append(Button(bid, label, (cx - 80, cy - 80, 160, 240)))
+            buttons.append(Button(bid, label, (cx - 75, cy - 80, 150, 240)))
         return buttons
 
     def buttons(self) -> List[Button]:
@@ -99,6 +100,7 @@ class MenuScreen(Screen):
             CANVAS: "paint_icon.png",
             CAMERA: "camera_icon.png",
             VOICE: "mic_icon.png",
+            GAME: "game_icon.png",
             MEDIA: "media_icon.png",
             AIR_MOUSE: "mouse_icon.png",
             PRESENTER: "presenter_icon.png",
@@ -136,7 +138,7 @@ class MenuScreen(Screen):
         return frame
 
     def _menu_action(self, action: str) -> None:
-        if action in (CANVAS, CAMERA, VOICE, MEDIA, AIR_MOUSE, PRESENTER):
+        if action in (CANVAS, CAMERA, VOICE, GAME, MEDIA, AIR_MOUSE, PRESENTER):
             self.app._cue("select")
             self.app.open_mode(action)
         elif action == "help":
