@@ -226,6 +226,7 @@ class MenuScreen(Screen):
             ("Move the cursor", "Point with your index finger"),
             ("Click / draw", "Pinch thumb and index finger"),
             ("Select a button", "Hold the cursor on it, or pinch"),
+            ("Voice push-to-talk", "Hold rock sign 0.6s or press V to speak commands"),
             ("Canvas: colour", "Swipe left or right"),
             ("Camera: photo", "Hold a peace sign"),
             ("Camera: continuous", "Thumbs up (on / off)"),

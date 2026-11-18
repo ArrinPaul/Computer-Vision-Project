@@ -63,6 +63,7 @@ There are three modes (the menu icons are Voice Assistant, Camera and Canvas):
 | **Air Mouse** | Control the desktop cursor system-wide with your hand. Disengaged by default; hold open palm for 1s to engage clutch. Pinch index for left click/drag (with click anchoring), pinch middle for right click, peace sign to scroll. Disengages on fist, hand loss, physical mouse takeover, or global F12 panic key. Displays via compact non-activating HUD. |
 | **Presenter mode** | Control slide shows hands-free while another program (PowerPoint, Google Slides, PDF viewer) is focused. Runs as a non-activating HUD showing the target window name. Arm/disarm with 1.0s thumbs-up. Swipe right/left for slides, hold fist for black screen (`b`), hold palm for white screen (`w`). Auto-disarms after 30s with no hand. |
 | **AI Drawing Game** | Pictionary-style guessing game against Gemini (or in Friend mode without AI). 5-round sessions from an 80-word everyday noun bank with synonym and typo tolerance. Speed bonus scoring, 45s timer, persistent high scores. Strict consent modal before any drawing pixels leave the machine. |
+| **Voice-Gesture Bridge** | Push-to-talk by gesture (hold rock sign for 0.6s) or `V` key on any screen. Spoken commands act on the current screen (undo, change colour, pen size, capture photo, playback controls, navigation). Unmatched phrases fall back to Gemini via an isolated `app_command` tool. The Voice screen retains dedicated ownership of the microphone. |
 | **Media mode** | Control music hands-free: swipe right or left for next or previous track, hold an open palm to play or pause, pinch and move up or down to change the volume. On-screen buttons do the same. |
 | **Personal gestures** | Teach the app your own hand poses (Media mode > My gestures): record a pose, pick what it does, and it runs when you hold the pose in Media mode. Only a short list of safe actions is available (play/pause, next, previous, volume, mute, screenshot). |
 | **Auto-pause** | After 8 seconds with no hand in view, hand tracking drops to about 4 checks a second (it saves roughly 40 to 70% of a CPU core on the test machine) and wakes the moment your hand returns. A small "Idle" marker shows while paused. |
@@ -216,6 +217,7 @@ Computer-Vision-Project/
 ├── words.py                Word bank of 80 visual nouns with synonyms and typo tolerance
 ├── game_mode.py            Pure-logic Pictionary state machine (5 rounds, timer, scoring)
 ├── game_ai.py              Defensive Gemini guess parser and ink-on-white image conversion
+├── voice_bridge.py         Push-to-talk speech bridge, screen command grammar, and Gemini app_command tool
 ├── scripts/hud_demo.py     Manual QA script for HUD window, foreground tracking, and cursor motion
 ├── camera_mode.py          Camera mode: peace sign, countdown, sessions, continuous capture
 ├── media_mode.py           Media mode: swipes, palm, pinch volume, personal gestures
@@ -259,6 +261,7 @@ The voice assistant can act on your PC. What it can and cannot do:
 - **Media mode and personal gestures** can only run the same short list of media actions (play/pause, next, previous, volume, mute, screenshot).
 - **HUD modes and OS input (Air mouse, Presenter):** Modes that control the PC shrink the app to a small 320x180 HUD window in the corner. The HUD has the `WS_EX_NOACTIVATE` style so it never takes focus away from other apps. Injected mouse and keyboard actions go through a `SafeInput` wrapper enforcing rate limits (120 mouse events/s, 5 key presses/s), coordinate clamping, and an allow-list of safe navigation keys. A global panic key (**F12**, checked via `GetAsyncKeyState`) works without window focus to immediately halt OS input and restore the full window. Windows blocks injected input to elevated (administrator) windows.
 - **A microphone and webcam are always on while it runs.** Photos are saved locally. When Gemini is enabled, any spoken phrase that is not an exact command is sent to Google.
+- **Push-to-talk voice bridge:** Uses Google Web Speech (`recognize_google`) only while the indicator is shown (max 6s per trigger). Audio is never stored to disk. Bridge commands navigate and control app state only, and cannot run OS commands.
 - **AI Drawing uploads (Game and Canvas Identify):** Drawings are never sent to Gemini without explicit user opt-in (`ai_drawings_consent` setting, prompted before the first game round). In Friend mode or when consent is denied, judging is performed locally with zero network calls.
 
 Use it on a machine you can afford to experiment on, and close important work first.
@@ -277,7 +280,7 @@ This is a working but experimental project.
 - **One codebase:** `main.py` runs on the generation-2 core. The old single-hand app is in `archive/`. The voice assistant is the original one (with the safety fixes), wrapped by the new app. The pinch and hold thresholds were set without a real hand to tune against, so adjust them in `interaction.py` and `gesture_app.py` if they feel off.
 - **Speed:** the app's own work per frame is about 3 ms in the menu and 3 to 8 ms in Canvas (it was 38 ms in Canvas). Hand tracking (about 17 ms) is now the biggest cost, and the camera itself delivers 30 frames per second, so that is the ceiling. Cursor smoothing uses a One Euro filter: steady when your hand is still, with about 13 times less lag than the old fixed filter when it moves fast. Tracking runs on a 640-pixel-wide copy of the frame.
 - **Personal gestures are best-effort:** a pose is matched by distance to your recorded samples (threshold 0.18 in hand-size units, set in `gesture_trainer.py`). Record in the lighting and distance you will use, and pick poses that look clearly different from each other. The screen warns when a new pose looks like an existing one.
-- **Roadmap features completed:** Desktop Air Mouse, Presenter mode HUD, Two-hand Canvas pinch zoom and pan, and Pictionary-style AI Drawing game.
+- **Roadmap features completed:** Desktop Air Mouse, Presenter mode HUD, Two-hand Canvas pinch zoom and pan, Pictionary-style AI Drawing game, and Voice-Gesture Bridge.
 - **Gemini:** uses the `google-genai` SDK through `gemini_client.py`. Set `GEMINI_MODEL` in `.env` to change the model (default `gemini-2.5-flash`).
 - **Risky voice commands ask first:** `close`, `type` and `lock` wait for you to say "confirm" (or "cancel").
 - **`CHANGES_AFTER_GITHUB_VERSION.md`** is a development note about local commits and is not user documentation.

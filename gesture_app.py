@@ -2,6 +2,7 @@
 
 import os
 import time
+from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
 import cv2
@@ -13,7 +14,7 @@ from canvas_module_enhanced import EnhancedCanvasModule
 from gesture_engine import GestureEngine
 from gesture_trainer import GestureLibrary, Recorder
 from hand_overlay import draw_cursor, draw_hand_skeleton
-from hand_tracker_enhanced import HandState
+from hand_tracker_enhanced import HandPose, HandState
 from interaction import (
     Button,
     CursorSmoother,
@@ -26,6 +27,12 @@ from media_actions import MediaActions
 from media_mode import MediaMode
 from module_manager import ModuleManager
 from hud_window import HudWindow
+from voice_bridge import (
+    COMMAND_SCREENS,
+    AppCommand,
+    VoiceBridge,
+    parse_command,
+)
 from screens import (
     AIR_MOUSE,
     CALIBRATE,
@@ -108,11 +115,16 @@ class GestureApp:
         sound=None,
         actions=None,
         library=None,
+        voice_bridge: Optional[VoiceBridge] = None,
     ):
         self.width, self.height = width, height
         self.save_dir = save_dir or os.path.join(HERE, "album")
         self.mode = MENU
         self.quit_requested = False
+
+        self.voice_bridge = voice_bridge if voice_bridge is not None else VoiceBridge()
+        self._rock_since: Optional[float] = None
+        self._rock_armed = True
 
         self.settings = settings if settings is not None else Settings.load()
         self.area = ActiveArea(self.settings.active_area)
@@ -266,8 +278,9 @@ class GestureApp:
             int(min(max(point[1], 0.0), 1.0) * (self.height - 1)),
         )
 
-    def _toast_msg(self, text: str, now: float, seconds: float = 2.0) -> None:
-        self._toast = (text, now + seconds)
+    def _toast_msg(self, text: str, now: float, seconds: float = 2.0, duration: Optional[float] = None) -> None:
+        sec = duration if duration is not None else seconds
+        self._toast = (text, now + sec)
 
     def _icon(self, name: str, size: int = 110):
         return ui_widgets.get_icon(name, size, self._icons)
@@ -297,6 +310,8 @@ class GestureApp:
     def open_mode(self, mode: str) -> None:
         if mode == self.mode:
             return
+        if mode == VOICE:
+            self.voice_bridge.cancel()
         if self.mode in self.screens:
             self.screens[self.mode].on_leave()
         self.mode = mode
@@ -304,6 +319,170 @@ class GestureApp:
         self.brush.reset()
         if mode in self.screens:
             self.screens[mode].on_enter()
+
+    def _trigger_push_to_talk(self, now: float) -> None:
+        if self.mode == VOICE:
+            self._toast_msg("Voice screen owns the microphone", now, duration=2.0)
+            return
+        ok, reason = self.voice_bridge.start_listening(now, self.mode)
+        if ok:
+            self._cue("listen_on")
+        else:
+            self._toast_msg(reason or "Mic not available", now, duration=2.0)
+
+    def run_app_command(self, cmd: AppCommand, now: float) -> bool:
+        allowed = COMMAND_SCREENS.get(cmd.name, ["any"])
+        if "any" not in allowed and self.mode not in allowed:
+            friendly = allowed[0].capitalize()
+            self._toast_msg(f"That only works on the {friendly} screen", now, duration=2.5)
+            return False
+
+        if cmd.name == "go_to":
+            target = cmd.args.get("mode")
+            if target in self.screens or target in self.legacy:
+                self.open_mode(target)
+                self._cue("ok")
+                return True
+            return False
+
+        if cmd.name == "back":
+            self._cue("back")
+            self._back_to_menu()
+            return True
+
+        if cmd.name == "help":
+            self._cue("click")
+            self.help_open = True
+            return True
+
+        if cmd.name == "canvas_undo":
+            self.canvas.undo()
+            self._ink_dirty = True
+            self._cue("click")
+            return True
+
+        if cmd.name == "canvas_redo":
+            if hasattr(self.canvas, "redo"):
+                self.canvas.redo()
+                self._ink_dirty = True
+                self._cue("click")
+                return True
+            return False
+
+        if cmd.name == "canvas_clear":
+            self.canvas.clear_canvas()
+            self._ink_dirty = True
+            self._cue("click")
+            return True
+
+        if cmd.name == "canvas_save":
+            os.makedirs(self.save_dir, exist_ok=True)
+            path = os.path.join(self.save_dir, f"canvas_{datetime.now():%Y%m%d_%H%M%S}.png")
+            ok = self.canvas.save_canvas(path)
+            self._toast_msg(f"Saved {os.path.basename(path)}" if ok else "Save failed", now, 3.0)
+            self._cue("ok" if ok else "click")
+            return bool(ok)
+
+        if cmd.name == "canvas_identify":
+            if CANVAS in self.screens:
+                self.screens[CANVAS]._identify(now)
+                return True
+            return False
+
+        if cmd.name == "canvas_color":
+            col = cmd.args.get("color")
+            if col:
+                self.canvas.set_color(col)
+                self._cue("click")
+                return True
+            return False
+
+        if cmd.name == "canvas_size":
+            if "size" in cmd.args:
+                s = cmd.args["size"]
+                self.canvas.current_tool.size = s
+                self._toast_msg(f"Pen size {s}", now)
+                self._cue("click")
+                return True
+            if "delta" in cmd.args:
+                cur = getattr(self.canvas.current_tool, "size", 4)
+                new_s = max(1, min(50, cur + cmd.args["delta"]))
+                self.canvas.current_tool.size = new_s
+                self._toast_msg(f"Pen size {new_s}", now)
+                self._cue("click")
+                return True
+            return False
+
+        if cmd.name == "camera_capture":
+            if CAMERA in self.screens:
+                self.camera.start_countdown(now)
+                self._cue("click")
+                return True
+            return False
+
+        if cmd.name == "camera_continuous":
+            st = cmd.args.get("state", "toggle")
+            cam = self.camera
+            if st == "on":
+                cam.continuous = True
+            elif st == "off":
+                cam.continuous = False
+            else:
+                cam.continuous = not cam.continuous
+            self._toast_msg(f"Continuous capture {'on' if cam.continuous else 'off'}", now)
+            self._cue("ok")
+            return True
+
+        if cmd.name == "media_next":
+            msg = self.actions.run("next_track")
+            if msg:
+                self._toast_msg(msg, now)
+            self._cue("click")
+            return True
+
+        if cmd.name == "media_prev":
+            msg = self.actions.run("prev_track")
+            if msg:
+                self._toast_msg(msg, now)
+            self._cue("click")
+            return True
+
+        if cmd.name == "media_play_pause":
+            msg = self.actions.run("play_pause")
+            if msg:
+                self._toast_msg(msg, now)
+            self._cue("click")
+            return True
+
+        if cmd.name == "media_vol_up":
+            msg = self.actions.run("volume_up")
+            if msg:
+                self._toast_msg(msg, now)
+            self._cue("click")
+            return True
+
+        if cmd.name == "media_vol_down":
+            msg = self.actions.run("volume_down")
+            if msg:
+                self._toast_msg(msg, now)
+            self._cue("click")
+            return True
+
+        if cmd.name == "media_mute":
+            msg = self.actions.run("mute")
+            if msg:
+                self._toast_msg(msg, now)
+            self._cue("click")
+            return True
+
+        if cmd.name == "gestures_record":
+            if self.mode == GESTURES and GESTURES in self.screens:
+                self.screens[GESTURES]._start_recording()
+                self._cue("click")
+                return True
+            return False
+
+        return False
 
     def _close_legacy(self, mode: str) -> None:
         if mode in self.legacy:
@@ -327,6 +506,49 @@ class GestureApp:
         """Advance the app by one frame and return the image to display."""
         now = time.time() if now is None else now
         self._last_now = now
+
+        # Voice bridge poll
+        bridge_res = self.voice_bridge.poll(now)
+        if bridge_res is not None:
+            text, status = bridge_res
+            if text:
+                self._cue("listen_off")
+                self._toast_msg(f"Heard: {text}", now, duration=2.5)
+                cmd = parse_command(text, self.mode)
+                if cmd is None:
+                    cmd = self.voice_bridge.gemini_parse(text, self.mode)
+                if cmd is not None:
+                    self.run_app_command(cmd, now)
+                else:
+                    self._toast_msg("I didn't understand that", now, duration=2.5)
+            else:
+                self._cue("listen_off")
+                if status in ("No speech detected within timeout", "timeout"):
+                    self._toast_msg("Didn't catch that", now, duration=2.0)
+                elif "not available" in status.lower():
+                    self._toast_msg("Mic not available", now, duration=2.5)
+                else:
+                    self._toast_msg("Didn't catch that", now, duration=2.0)
+
+        # Rock gesture push-to-talk trigger (hold 0.6s)
+        if hands:
+            primary = hands[0]
+            is_rock = (primary.pose == HandPose.ROCK and getattr(primary, "pose_confidence", 0.0) >= 0.8)
+            if is_rock:
+                if self._rock_armed:
+                    if self._rock_since is None:
+                        self._rock_since = now
+                    elif (now - self._rock_since) >= 0.6:
+                        self._rock_armed = False
+                        self._rock_since = None
+                        self._trigger_push_to_talk(now)
+            else:
+                self._rock_since = None
+                self._rock_armed = True
+        else:
+            self._rock_since = None
+            self._rock_armed = True
+
         hand = self._primary_hand(hands)
         self._ui_hand = hand
 
@@ -384,6 +606,18 @@ class GestureApp:
             cv2.putText(
                 frame, text, (x, 68), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 200, 255), 1, cv2.LINE_AA
             )
+
+        if self.voice_bridge.listening:
+            rem = max(0.0, self.voice_bridge.listen_seconds - (now - self.voice_bridge._listen_start))
+            frac = min(1.0, max(0.0, rem / self.voice_bridge.listen_seconds))
+            bx, by, bw, bh = self.width // 2 - 120, 20, 240, 44
+            cv2.rectangle(frame, (bx, by), (bx + bw, by + bh), (25, 25, 25), -1)
+            cv2.rectangle(frame, (bx, by), (bx + bw, by + bh), (0, 0, 255), 2)
+            cv2.circle(frame, (bx + 24, by + 22), 8, (0, 0, 255), -1)
+            cv2.putText(frame, "Listening...", (bx + 42, by + 28), cv2.FONT_HERSHEY_DUPLEX, 0.65, (255, 255, 255), 1, cv2.LINE_AA)
+            bar_w = int((bw - 20) * frac)
+            cv2.rectangle(frame, (bx + 10, by + bh - 6), (bx + 10 + bar_w, by + bh - 3), (0, 0, 255), -1)
+
         return frame
 
     # ------------------------------------------------------------ keyboard
@@ -396,6 +630,13 @@ class GestureApp:
         now = self._last_now
         if ch == "h":
             self.show_skeleton = not self.show_skeleton
+        elif ch == "v":
+            if self.voice_bridge.listening:
+                self.voice_bridge.cancel()
+                self._cue("listen_off")
+                self._toast_msg("Listening cancelled", now, duration=1.5)
+            else:
+                self._trigger_push_to_talk(now)
         elif ch == "l":
             nxt = HANDS[(HANDS.index(self.settings.dominant_hand) + 1) % len(HANDS)]
             self.settings.set("dominant_hand", nxt)
@@ -423,6 +664,11 @@ class GestureApp:
 
     def cleanup(self) -> None:
         self._end_stroke()
+        if hasattr(self, "voice_bridge") and self.voice_bridge:
+            try:
+                self.voice_bridge.close()
+            except Exception:
+                pass
         if hasattr(self, "hud") and self.hud:
             try:
                 self.hud.leave()
