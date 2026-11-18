@@ -78,12 +78,15 @@ class LegacyModule:
         self._wants_size = wants_size
         self.instance = None
 
-    def run(self, img, hand: Optional[HandState], size: Tuple[int, int]):
+    def run(self, img, hand: Optional[HandState], size: Tuple[int, int], area=None):
         if self.instance is None:
             self.instance = self._factory()
-        lm_list = (
-            [[i, p[0], p[1]] for i, p in enumerate(hand.landmarks)] if hand else []
-        )
+        if hand and area is not None:
+            lm_list = [[i, *area.apply(p[0], p[1])] for i, p in enumerate(hand.landmarks)]
+        elif hand:
+            lm_list = [[i, p[0], p[1]] for i, p in enumerate(hand.landmarks)]
+        else:
+            lm_list = []
         if self._wants_size:
             return self.instance.run(img, lm_list, size)
         return self.instance.run(img, lm_list)
@@ -174,6 +177,7 @@ class GestureApp:
         self._ink_dirty = True
         self._icons = {}
         self.show_skeleton = True
+        self.show_debug = False
         self.idle = False  # set by main.py while hand tracking is paused
         self._ui_hand = None
         self._ui = None  # (cursor, hand, pinching, result, drawing) for this frame
@@ -618,7 +622,24 @@ class GestureApp:
             bar_w = int((bw - 20) * frac)
             cv2.rectangle(frame, (bx + 10, by + bh - 6), (bx + 10 + bar_w, by + bh - 3), (0, 0, 255), -1)
 
+        if self.show_debug:
+            self._draw_debug_overlay(frame, hands, hand, pinching, now)
+
         return frame
+
+    def _draw_debug_overlay(self, frame: np.ndarray, hands: List[HandState], hand: Optional[HandState], pinching: bool, now: float) -> None:
+        lines = [
+            f"Hands: {len(hands)} | Mode: {self.mode}",
+            f"Pose: {hand.pose.name if hand else 'None'} ({getattr(hand, 'pose_confidence', 0.0):.0%})",
+            f"Pinch: {'YES' if pinching else 'no'} (ratio {getattr(self.pinch, 'last_ratio', 0.0):.2f})",
+            f"Velocity: ({hand.velocity[0]:.2f}, {hand.velocity[1]:.2f})" if hand else "Velocity: (0, 0)",
+            f"Bridge: {'LISTENING' if self.voice_bridge.listening else 'idle'}",
+        ]
+        x0, y0 = 16, self.height - 24 - len(lines) * 22
+        cv2.rectangle(frame, (x0 - 8, y0 - 8), (x0 + 260, y0 + len(lines) * 22 + 4), (20, 20, 20), -1)
+        cv2.rectangle(frame, (x0 - 8, y0 - 8), (x0 + 260, y0 + len(lines) * 22 + 4), (0, 255, 255), 1)
+        for i, text in enumerate(lines):
+            cv2.putText(frame, text, (x0, y0 + 16 + i * 22), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1, cv2.LINE_AA)
 
     # ------------------------------------------------------------ keyboard
 
@@ -630,6 +651,9 @@ class GestureApp:
         now = self._last_now
         if ch == "h":
             self.show_skeleton = not self.show_skeleton
+        elif ch == "d":
+            self.show_debug = not self.show_debug
+            self._toast_msg(f"Debug overlay {'on' if self.show_debug else 'off'}", now)
         elif ch == "v":
             if self.voice_bridge.listening:
                 self.voice_bridge.cancel()

@@ -97,15 +97,18 @@ class PinchDetector:
         self.release = release
         self.finger_tip = finger_tip
         self.active = False
+        self.last_ratio = 0.0
 
     def update(self, landmarks: Optional[Sequence[Sequence[float]]]) -> bool:
         if not landmarks or len(landmarks) < 21:
             self.active = False
+            self.last_ratio = 0.0
             return False
         gap = math.hypot(
             landmarks[THUMB_TIP][0] - landmarks[self.finger_tip][0],
             landmarks[THUMB_TIP][1] - landmarks[self.finger_tip][1],
         ) / hand_scale(landmarks)
+        self.last_ratio = gap
         if self.active:
             self.active = gap < self.release
         else:

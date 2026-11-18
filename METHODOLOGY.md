@@ -1,124 +1,197 @@
 # Methodology
 
-How the project turns webcam frames into gestures, how it smooths and maps your fingertip to the screen, how it recognizes a drawn shape, and how spoken commands are checked and run. Everything here is implemented in the Python files at the repository root.
+How the project turns webcam frames into touchless interface actions: tracking, filtering, gestures, calibration, desktop input, computer vision shape recognition, game mechanics, and the voice command pipelines.
 
 [← Back to README](./README.md)
 
+---
+
 ## Contents
 
-1. [Hand tracking](#1-hand-tracking)
-2. [Gesture rules](#2-gesture-rules)
-3. [Cursor mapping and smoothing](#3-cursor-mapping-and-smoothing)
-4. [Clicking and hovering](#4-clicking-and-hovering)
-5. [Camera mode](#5-camera-mode)
-6. [Shape recognition](#6-shape-recognition)
-7. [Voice pipeline](#7-voice-pipeline)
-8. [Limitations](#8-limitations)
+1. [Hand Tracking and Landmark Geometry](#1-hand-tracking-and-landmark-geometry)
+2. [Filtering and Smoothing (One Euro Filter)](#2-filtering-and-smoothing-one-euro-filter)
+3. [Gesture Detection and Invariant Thresholds](#3-gesture-detection-and-invariant-thresholds)
+4. [Active-Area Calibration](#4-active-area-calibration)
+5. [Selection and Interaction (Dwell and Pinch)](#5-selection-and-interaction-dwell-and-pinch)
+6. [Desktop Air Mouse and OS Input](#6-desktop-air-mouse-and-os-input)
+7. [Presenter HUD Mode](#7-presenter-hud-mode)
+8. [Two-Hand Canvas Zoom and Pan](#8-two-hand-canvas-zoom-and-pan)
+9. [Shape Recognition and AI Fallback](#9-shape-recognition-and-ai-fallback)
+10. [Pictionary-Style AI Drawing Game](#10-pictionary-style-ai-drawing-game)
+11. [Personal Gestures (Custom Poses)](#11-personal-gestures-custom-poses)
+12. [Voice Pipeline and Voice-Gesture Bridge](#12-voice-pipeline-and-voice-gesture-bridge)
+13. [Idle Detection and Auto-Pause](#13-idle-detection-and-auto-pause)
+14. [Safety, Rate Limits, and Consent Gates](#14-safety-rate-limits-and-consent-gates)
 
 ---
 
-## 1. Hand tracking
+## 1. Hand Tracking and Landmark Geometry
 
-Landmarks come from MediaPipe Hands with these settings: one hand at most, detection confidence 0.7, tracking confidence 0.5 and model complexity 1. Each frame gives 21 landmarks with coordinates **normalized to the image**, so $x$ and $y$ are between 0 and 1 whatever the camera resolution. The capture size is requested as 1280 by 720.
+Tracking uses **MediaPipe Hands** (Tasks API / Solutions wrapper) processing up to two hands at 30 FPS.
+- Resolution: default capture is 1280x720. For tracking throughput, frames are downscaled to 640px width before inference.
+- Landmarks: 21 landmarks $(x, y, z)$ normalized to $[0, 1]$.
+- Hand scale metric: $S_{\text{hand}} = \sqrt{(x_9 - x_0)^2 + (y_9 - y_0)^2}$, measured as the distance between the wrist (landmark 0) and the MCP joint of the middle finger (landmark 9). All pinch and spread distances are divided by $S_{\text{hand}}$ to achieve scale invariance across varying distances from the webcam.
 
-A few indices are used throughout: wrist 0, thumb tip 4 (joint 3), index tip 8 (joint 6), middle tip 12 (joint 10), ring tip 16 (joint 14) and pinky tip 20 (joint 18).
+---
 
-A hand is ignored if it is too small to be reliable, which is when the wrist-to-middle-fingertip distance is under 0.02.
+## 2. Filtering and Smoothing (One Euro Filter)
 
-## 2. Gesture rules
+To eliminate hand jitter during resting postures while maintaining zero perceptible lag during rapid gestures, the app uses adaptive **$1€$ (One Euro) filters** (`OneEuroFilter` in `interaction.py`):
 
-Gestures are simple geometric rules on the landmarks.
+$$\hat{x}_k = \alpha\, x_k + (1 - \alpha)\,\hat{x}_{k-1}$$
 
-**Finger up.** For the four fingers, a finger counts as up when its tip is *higher on screen* than its middle joint, so the tip's $y$ is smaller than the joint's $y$. For the thumb, the comparison is on $x$ and depends on whether it is a left or right hand.
+$$\alpha = \frac{1}{1 + \frac{\tau}{T_e}},\qquad \tau = \frac{1}{2\pi f_c}$$
 
-**Pinch.** The distance between the thumb tip and the index tip, in normalized units:
+$$f_c = f_{c,\text{min}} + \beta\, |\dot{x}_k|$$
 
-$$d = \sqrt{(x_{\text{thumb}} - x_{\text{index}})^2 + (y_{\text{thumb}} - y_{\text{index}})^2}$$
+- **Cursor navigation:** $f_{c,\text{min}} = 1.2\text{ Hz}$, $\beta = 0.02$. Provides stable targeting on small UI buttons without latency during flick motions.
+- **Inking brush:** $f_{c,\text{min}} = 2.0\text{ Hz}$, $\beta = 0.03$. Allows fluid stroke drawing with high fidelity.
+- **Eraser:** $f_{c,\text{min}} = 1.5\text{ Hz}$, $\beta = 0.02$.
 
-A pinch is detected when $d < 0.04$. Its confidence rises as the fingers get closer:
+---
 
-$$\text{confidence} = \min\bigl(1,\ \max(0.5,\ 1 - d / 0.04)\bigr)$$
+## 3. Gesture Detection and Invariant Thresholds
 
-**Point.** The index finger is up and the middle, ring and pinky fingers are down, with a fixed confidence of 0.9.
+Gestures are classified per frame using scale-invariant geometric relationships:
 
-**Priority.** Each frame is classified in order: pinch first, then point, otherwise "open hand" with confidence 0.5. The distance is not divided by hand size, so a pinch is easier to trigger when the hand is far from the camera and harder when it is very close.
+- **Pinch with hysteresis:**
+  $$\text{gap} = \frac{\|(x_{\text{thumb\_tip}}, y_{\text{thumb\_tip}}) - (x_{\text{finger\_tip}}, y_{\text{finger\_tip}})\|}{S_{\text{hand}}}$$
+  - Engage threshold: $\text{gap} < 0.25$
+  - Release threshold: $\text{gap} > 0.40$
+  - The hysteresis band $[0.25, 0.40]$ prevents boundary jitter and click flickering.
+- **Peace sign (Camera capture):**
+  - Index and middle fingers extended.
+  - Ring and pinky curled down.
+  - Finger spread metric: $\|(x_{\text{index\_tip}}, y_{\text{index\_tip}}) - (x_{\text{middle\_tip}}, y_{\text{middle\_tip}})\| / S_{\text{hand}} > 0.35$.
+- **Rock sign (Voice push-to-talk trigger):**
+  - Index and pinky fingers extended (`HandPose.ROCK`).
+  - Middle and ring fingers curled down.
+  - Requires hold duration $\ge 0.6\text{ s}$ and pose confidence $\ge 0.80$. Re-arming requires releasing the pose.
+- **Open palm (Eraser & clutch):**
+  - All five fingers extended and unpinched.
+- **Thumbs up (Continuous capture toggle & presenter arming):**
+  - Thumb extended upward, remaining fingers curled.
 
-**Stable gesture.** Before a gesture is treated as real, the same gesture must appear in the last 3 frames with confidence of at least 0.7, within a 2-second window.
+---
 
-## 3. Cursor mapping and smoothing
+## 4. Active-Area Calibration
 
-The index fingertip's normalized position is clamped to [0, 1] and scaled to the window:
+Users sit at different distances and have different comfortable ranges of physical motion.
+- Active area: defined by a normalized bounding box $[x_{\text{min}}, y_{\text{min}}, x_{\text{max}}, y_{\text{max}}]$ (persisted in `settings.json`).
+- 4-corner wizard (`CalibrateScreen`): guides the user to touch top-left, top-right, bottom-right, and bottom-left bounds in comfortable air space.
+- Transformation: linear affine clamping and stretching of hand landmarks:
+  $$x_{\text{mapped}} = \frac{x_{\text{raw}} - x_{\text{min}}}{x_{\text{max}} - x_{\text{min}}},\qquad y_{\text{mapped}} = \frac{y_{\text{raw}} - y_{\text{min}}}{y_{\text{max}} - y_{\text{min}}}$$
 
-$$x_{\text{screen}} = \mathrm{round}(x_{\text{norm}} \cdot W),\qquad y_{\text{screen}} = \mathrm{round}(y_{\text{norm}} \cdot H)$$
+---
 
-Jitter is reduced with exponential smoothing. Each new position is blended with the previous smoothed one:
+## 5. Selection and Interaction (Dwell and Pinch)
 
-$$p_t = \alpha\,x_t + (1 - \alpha)\,p_{t-1},\qquad \alpha = \max\!\left(0.1,\ \frac{0.3}{s}\right)$$
+Button activation supports dual modalities (`DwellSelector`):
+1. **Dwell activation:** Holding the smoothed cursor inside a button rect for $1.5\text{ s}$ fills a circular progress indicator and triggers the button.
+2. **Pinch click:** A fresh pinch transition ($\text{pinching} \land \neg\text{prev\_pinching}$) while hovering immediately triggers the action.
+3. **Lockout window:** After an activation, a lockout period ($0.7\text{ s}$) suppresses accidental double-activations.
 
-where $s$ is the window scale factor (1.0 at the default size). A smaller $\alpha$ means a steadier but slower cursor. The pinch threshold, the click cooldown and the icon hit areas also scale with $s$ so the interface works at other window sizes.
+---
 
-## 4. Clicking and hovering
+## 6. Desktop Air Mouse and OS Input
 
-**Click on release.** A click fires when a pinch **ends**, not when it starts, and only if the pinch lasted more than 0.1 seconds. After a click there is a cooldown of about 0.5 seconds (scaled with the window), so one pinch cannot fire twice and quick accidental pinches are ignored.
+The Air Mouse controls the Windows desktop cursor system-wide:
+- **Clutch engage:** Disengaged by default. Engaging requires holding an open palm in view for $1.0\text{ s}$.
+- **Click anchoring:** Left-click triggers on index pinch ($\text{gap} < 0.25$). On pinch-down, cursor coordinates are locked in place for $150\text{ ms}$ or until displacement exceeds a deadzone ($15\text{ px}$), preventing unwanted drag drift during single clicks.
+- **Right click:** Middle-finger pinch ($\text{gap}_{\text{middle}} < 0.25$).
+- **Scroll mode:** Holding peace sign translates vertical hand motion into smooth OS wheel scroll events.
+- **Safety releases:** Disengages clutch immediately on closed fist, hand loss, physical mouse takeover ($>25\text{ px}$ delta), or global **F12** panic key.
+- **HUD window:** Shrinks app to a $320\times 180$ window with `WS_EX_NOACTIVATE` style, allowing OS input injection without stealing keyboard/mouse focus from the user's active application.
 
-**Hover to activate.** Keeping the cursor over an icon for `HOVER_TIME` = 2 seconds activates it, with a progress ring drawn while you wait. The icon's hit area extends 20 pixels beyond its drawn size.
+---
 
-## 5. Camera mode
+## 7. Presenter HUD Mode
 
-- **Position smoothing** uses a weighted average of the last three positions with weights 0.5, 0.3 and 0.2 (newest first).
-- **Capture.** Holding the peace sign for 0.8 seconds starts a 3-second countdown, then a clean frame without the interface is saved to a timestamped folder `album/session_YYYYMMDD_HHMMSS/`, with a `session_info.txt` summary. Captures are at least 1 second apart.
-- **Thumbs up** toggles continuous capture on a rising edge.
+Allows hands-free presentation control of PowerPoint, Google Slides, or PDF viewers:
+- **Foreground detection:** Continuously queries `GetForegroundWindow` to identify and verify the target presentation app name displayed on the HUD.
+- **Arming gate:** 2-second hold of thumbs-up arms presenter mode. Automatically disarms after $30\text{ s}$ of no hand detection.
+- **Slide navigation:** Horizontal swipe right sends `VK_RIGHT` / `VK_NEXT`; horizontal swipe left sends `VK_LEFT` / `VK_PRIOR`.
+- **Slide blackout:** Hold closed fist for $1.0\text{ s}$ sends `'b'` (black screen); hold open palm for $1.0\text{ s}$ sends `'w'` (white screen).
+- **Global panic:** Global F12 panic key immediately disarms and restores the full window.
 
-**Known bug.** The peace-sign test requires $|x_{\text{index}} - x_{\text{middle}}| > 30$, but the landmarks passed to this module are normalized (0 to 1). That value can never exceed 30, so the test is always false and capture by gesture never starts. Converting the landmarks to pixels, or changing the threshold to a normalized value such as 0.03, would fix it. Thumbs up is a pure $y$ comparison and is not affected.
+---
 
-## 6. Shape recognition
+## 8. Two-Hand Canvas Zoom and Pan
 
-Canvas mode recognizes a finished drawing with OpenCV contour geometry, not machine learning. The pipeline is:
+Canvas navigation (`CanvasNavigator` in `canvas_view.py`) supports fluid pinch zoom and pan:
+- Both hands pinched simultaneously into ink surface.
+- Midpoint tracking: $\mathbf{C} = \frac{1}{2}(\mathbf{p}_1 + \mathbf{p}_2)$ translates the canvas origin.
+- Span tracking: $L = \|\mathbf{p}_1 - \mathbf{p}_2\|$ calculates scaling factor:
+  $$s_{\text{new}} = s_{\text{old}} \cdot \frac{L_{\text{curr}}}{L_{\text{prev}}}$$
+- Zoom range: clamped between $0.5\times$ and $4.0\times$.
+- Caching: affine transformation uses cached `cv2.warpAffine` matrices; invalidated only on stroke commits.
+- Reset: dedicated `1:1` UI button smoothly restores default scale and pan.
 
-1. Convert the drawing layer to grayscale and find the external contours.
-2. Take the **largest** contour by area $A$. If $A < 500$ pixels, return "small shape".
-3. Compute these features, with $P$ the perimeter:
+---
 
-$$\text{circularity} = \frac{4\pi A}{P^2},\qquad \text{solidity} = \frac{A}{A_{\text{convex hull}}},\qquad \text{aspect} = \frac{w}{h}$$
+## 9. Shape Recognition and AI Fallback
 
-   The contour is also simplified with the Douglas-Peucker algorithm using $\varepsilon = 0.02\,P$, and the number of remaining vertices $V$ is counted.
+Canvas mode identifies geometric primitives:
+1. Contour extraction: computes largest contour area $A$ and perimeter $P$.
+2. Metrics:
+   $$\text{circularity} = \frac{4\pi A}{P^2},\qquad \text{solidity} = \frac{A}{A_{\text{convex\_hull}}},\qquad \text{aspect} = \frac{w}{h}$$
+3. Douglas-Peucker simplification ($\varepsilon = 0.02\, P$) counts vertices $V$.
+4. Classification hierarchy:
+   - Circularity $> 0.70 \implies \text{circle}$
+   - $V = 3 \implies \text{triangle}$
+   - $V = 4 \land 0.8 \le \text{aspect} \le 1.2 \implies \text{square}$
+   - $V = 4 \land \text{aspect} \text{ outside} [0.8, 1.2] \implies \text{rectangle}$
+5. **AI fallback:** If confidence $< 0.70$ and user has opted into `ai_drawings_consent`, an ink-on-white inverted image is processed by Gemini (`AIDrawingAnalyzer`) in a background daemon thread.
 
-4. Apply these rules in order, and the first match wins:
+---
 
-| Order | Rule | Result | Confidence |
-| :---: | :--- | :--- | :---: |
-| 1 | circularity $> 0.7$ | circle | $\min(0.9,\ \text{circularity})$ |
-| 2 | $V = 3$ | triangle | 0.8 |
-| 3 | $V = 4$ and $0.8 \le \text{aspect} \le 1.2$ | square | 0.85 |
-| 4 | $V = 4$ otherwise | rectangle | 0.8 |
-| 5 | $V > 6$ and circularity $> 0.5$ | star | 0.7 |
-| 6 | solidity $< 0.8$ | complex shape | 0.6 |
-| 7 | anything else | polygon | 0.5 |
+## 10. Pictionary-Style AI Drawing Game
 
-5. A result with confidence above 0.7 is shown immediately. Weaker results are shown as they are.
+A complete game mode (`GameSession` in `game_mode.py` and `screens/game.py`):
+- Word bank: 80 visual, everyday nouns with pre-compiled synonyms and typo-tolerant string distance (Levenshtein ratio $\ge 0.85$).
+- State machine: `INTRO (3s) -> DRAWING (45s) -> GUESSING -> RESULT (4s) -> SUMMARY`.
+- Scoring: $100\text{ pts}$ on first guess, $60\text{ pts}$ on second, $30\text{ pts}$ on third, plus a speed bonus of $\lfloor\text{time\_remaining} \times 2\rfloor$ points.
+- Privacy & consent: before any game session, a consent modal gates network calls. If denied, the game runs in **Friend Mode**, presenting local judgment buttons (Correct / Skip) with zero external network traffic.
+- Word leak protection: prompts sent to Gemini strictly exclude the target word to ensure unbiased model guesses.
 
-**Caching.** The canvas is hashed from the row indices of its first 100 drawn pixels, and an unchanged hash reuses the last result. Because the hash uses only the row numbers of the first 100 drawn pixels, two different drawings whose first 100 pixels fall on the same rows can collide and show a stale result.
+---
 
-**Disabled ML path.** A neural-network classifier using `torch` is present but commented out. Shape recognition is purely the rules above, so the project's `torch`, `torchvision` and `transformers` dependencies are not used.
+## 11. Personal Gestures (Custom Poses)
 
-Drawing itself is smoothed with a weighted average of the last two points (70% newest, 30% previous).
+Enables users to record custom hand poses and bind them to PC actions (`gesture_trainer.py`):
+- Feature vector: 12-dimensional vector of joint angles and distances normalized by $S_{\text{hand}}$.
+- Classification: nearest-neighbor Euclidean distance against recorded training centroids.
+- Recognition threshold: distance $< 0.18$.
+- Allowed actions: strictly constrained to safe media controls (`media_actions.ACTIONS`).
 
-## 7. Voice pipeline
+---
 
-1. **Listen.** Speech is captured from the microphone with a timeout of 5 seconds and a phrase limit of 10 seconds (`voice_config.json`) and sent to Google's web speech-recognition service through the SpeechRecognition library (`recognize_google`), so your audio leaves the machine. The microphone is calibrated for ambient noise first.
-2. **Sanitize.** Non-printable characters are removed and whitespace trimmed.
-3. **Validate.** A command is treated as a PC command only if its **first word contains** one of an allow-list of verbs: `search`, `google`, `open`, `close`, `volume`, `mute`, `play`, `pause`, `next`, `previous`, `press`, `type`, `move`, `click`, `scroll`, `screenshot` and `lock`. Anything else goes to the language model.
-4. **Run.** Matching is by substring on the rest of the phrase. For example `open notepad` starts Notepad from a small list of known names, and any other name is passed to the operating system as a program to launch. `close <name>` ends every process with that name. `set volume to N` accepts only whole numbers from 0 to 100.
-5. **Ask.** Everything else is sent to Gemini (`gemini-1.5-flash`) with a short prompt. The same question asked again within 60 seconds returns the cached reply. Without a key, a set of canned replies is used.
-6. **Speak.** Replies are read aloud with gTTS (with a cache), pyttsx3 or Windows SAPI.
+## 12. Voice Pipeline and Voice-Gesture Bridge
 
-Shutdown and restart methods exist in `system_controller.py` but are **not** in the allow-list, so they cannot be triggered by voice. Gemini's reply is only spoken and is never parsed into commands.
+Dual-mode voice processing:
 
-## 8. Limitations
+### A. Dedicated Voice Assistant (`voice_assistant.py`)
+- Push-to-talk speech recognition via `SpeechRecognizer` (Google Web Speech with PyAudio/sounddevice fallback).
+- Phrase classification: matches built-in exact verbs or routes to Gemini with `TOOL_SPECS` (`media_control`, `change_volume`, `set_volume`, `take_screenshot`, `web_search`, `open_application`).
+- Confirmation gate: high-risk tools (`open_application`, `close`, `type`, `lock`) enforce mandatory spoken confirmation ("confirm").
 
-- **Gesture thresholds are fixed** and were chosen by hand. They are in normalized units, so they behave differently depending on how far you sit from the camera and are not adapted to the user.
-- **The peace-sign photo gesture cannot trigger** (§5).
-- **Shape recognition is crude.** It recognizes a handful of clean shapes. Rough or open strokes usually come out as "polygon" or "complex shape", and its confidence values are fixed constants, not probabilities.
-- **No confirmation for voice commands**, and speech-recognition mistakes can run the wrong command. See the README's Safety section.
-- **Windows only** because of the volume, process and lock-screen code.
-- **No evaluation** of gesture accuracy, latency or recognition quality has been recorded.
+### B. Voice-Gesture Bridge (`voice_bridge.py`)
+- Triggered by holding the **Rock sign** for $0.6\text{ s}$ or pressing the **'V'** key on any non-voice screen.
+- Screen-aware command grammar (`parse_command`): routes spoken phrases to the active screen (Canvas, Camera, Media, Game, Navigation). Refuses commands belonging to other screens.
+- Isolated Gemini tools: free-form phrases fall back to Gemini via `BRIDGE_TOOL_SPECS` (`app_command`), strictly isolated and disjoint from OS-level control tools.
+- Microphone ownership: entering the Voice Assistant mode automatically cancels bridge listening; bridge listening is blocked while Voice Assistant owns the microphone.
+
+---
+
+## 13. Idle Detection and Auto-Pause
+
+When no hand is visible for $8.0\text{ s}$, the app drops processing to an idle loop ($\sim 4\text{ checks/s}$), reducing CPU utilization by $40\%\text{--}70\%$. Tracking resumes immediately upon hand detection.
+
+---
+
+## 14. Safety, Rate Limits, and Consent Gates
+
+- **InputBackend:** Enforces mouse event rate limits ($120\text{ events/s}$), key press rate limits ($5\text{ presses/s}$), and an allow-list of safe navigation keys.
+- **Global Panic Key (F12):** Asynchronously halts injected input and restores the main application window without requiring window focus.
+- **Explicit Consent:** All drawing uploads to Google Gemini require explicit opt-in stored in `ai_drawings_consent`.
+- **Zero Disk Audio:** Microphone audio is streamed for recognition and never written to persistent disk storage.

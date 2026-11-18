@@ -45,6 +45,16 @@ class MenuTests(AppTestCase):
 
         self.assertGreater(green(with_lines), green(without) + 100)
 
+    def test_debug_overlay_toggle_and_draw(self):
+        hand = make_hand_at(0.5, 0.8)
+        self.assertFalse(self.app.show_debug)
+        self.app.handle_key(ord("d"))
+        self.assertTrue(self.app.show_debug)
+        out = self.step(hand)
+        self.assertEqual(out.shape, (720, 1280, 3))
+        self.app.handle_key(ord("d"))
+        self.assertFalse(self.app.show_debug)
+
     def test_hand_elsewhere_does_nothing(self):
         for _ in range(100):
             self.step(make_hand_at(0.05, 0.95))
