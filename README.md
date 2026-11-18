@@ -244,11 +244,9 @@ Computer-Vision-Project/
 ├── assets/                 Menu icons
 ├── album/                  Saved photos and drawings
 ├── tests/                  Unit and end-to-end tests (no webcam needed)
-├── archive/                Retired files: the old single-hand app and broken entry points
+├── archive/                Retired files: the old single-hand app, legacy entry points, and unused_core/
 └── LICENSE
 ```
-
-The other generation-2 files (`calibration_system.py`, `recording_system.py`, `ui_system.py`, `performance_monitor.py`, `config_manager.py`, `deployment_system.py`, `*_demo.py`) are not used by `main.py` yet.
 
 ## Safety
 
