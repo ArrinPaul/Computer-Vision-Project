@@ -112,6 +112,7 @@ class Presenter:
         """Advance one frame with detected hands and gesture engine events."""
         # 1. No-hand auto-disarm tracking
         if not hands:
+            self._primary_id = None
             if self._last_hand_time > 0 and (now - self._last_hand_time >= self.auto_disarm):
                 if self.armed:
                     self.armed = False
@@ -126,7 +127,7 @@ class Presenter:
         self._last_hand_time = now
 
         # 2. Exit gesture: two open palms held for 1.5s
-        if len(hands) >= 2 and all(h.pose == HandPose.OPEN_PALM for h in hands[:2]):
+        if len(hands) >= 2 and all(getattr(h, "pose", None) == HandPose.OPEN_PALM for h in hands[:2]):
             if self._two_palm_since is None:
                 self._two_palm_since = now
             elif now - self._two_palm_since >= 1.5:
@@ -136,8 +137,15 @@ class Presenter:
         else:
             self._two_palm_since = None
 
-        primary = hands[0]
-        pose = primary.pose
+        if not hasattr(self, "_primary_id"):
+            self._primary_id = None
+        current = next((h for h in hands if h.hand_id == self._primary_id), None)
+        if current is not None:
+            primary = current
+        else:
+            primary = max(hands, key=lambda h: getattr(h, "confidence", 0.0))
+            self._primary_id = primary.hand_id
+        pose = getattr(primary, "pose", None)
 
         # 3. Arm / Disarm toggle via thumbs-up (1.0s hold)
         if pose == HandPose.THUMBS_UP:

@@ -263,13 +263,13 @@ class GestureApp:
         if not hands:
             self._primary_id = None
             return None
-        pref = self.settings.dominant_hand
-        preferred = [h for h in hands if pref != "any" and h.handedness.lower() == pref]
+        pref = (getattr(self.settings, "dominant_hand", "Right") or "Right").lower()
+        preferred = [h for h in hands if pref != "any" and (getattr(h, "handedness", "") or "").lower() == pref]
         pool = preferred or hands
         current = next((h for h in hands if h.hand_id == self._primary_id), None)
         if current is not None and any(current is h for h in pool):
             return current
-        best = max(pool, key=lambda h: h.confidence)
+        best = max(pool, key=lambda h: getattr(h, "confidence", 0.0))
         self._primary_id = best.hand_id
         return best
 
@@ -534,10 +534,13 @@ class GestureApp:
                 else:
                     self._toast_msg("Didn't catch that", now, duration=2.0)
 
+        hand = self._primary_hand(hands)
+        self._ui_hand = hand
+
         # Rock gesture push-to-talk trigger (hold 0.6s)
         if hands:
-            primary = hands[0]
-            is_rock = (primary.pose == HandPose.ROCK and getattr(primary, "pose_confidence", 0.0) >= 0.8)
+            primary = hand or hands[0]
+            is_rock = (getattr(primary, "pose", None) == HandPose.ROCK and getattr(primary, "pose_confidence", 0.0) >= 0.8)
             if is_rock:
                 if self._rock_armed:
                     if self._rock_since is None:
@@ -552,9 +555,6 @@ class GestureApp:
         else:
             self._rock_since = None
             self._rock_armed = True
-
-        hand = self._primary_hand(hands)
-        self._ui_hand = hand
 
         pinching = self.pinch.update(hand.landmarks if hand else None)
         cursor = None
