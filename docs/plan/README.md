@@ -7,21 +7,21 @@ self-contained spec. Every agent should read **`CONTEXT.md`** first, then only i
 
 | # | Feature | Status | Spec |
 |---|---|---|---|
-| 1 | Combining voice with gestures | **To do** | [06-voice-gesture-bridge.md](06-voice-gesture-bridge.md) |
-| 2 | Gemini tool calls instead of text-matching | **Done** (verified with fakes only; live check blocked by an invalid API key) | [07-housekeeping-qa.md](07-housekeeping-qa.md) item H1 |
-| 3 | Desktop air mouse | **To do** | [02-air-mouse.md](02-air-mouse.md) |
+| 1 | Combining voice with gestures | **Done** | [06-voice-gesture-bridge.md](06-voice-gesture-bridge.md) |
+| 2 | Gemini tool calls instead of text-matching | **Done** | [07-housekeeping-qa.md](07-housekeeping-qa.md) item H1 |
+| 3 | Desktop air mouse | **Done** | [02-air-mouse.md](02-air-mouse.md) |
 | 4 | Auto-pause when no hand is visible | **Done** (`idle.py`) | n/a |
-| 5 | Two-hand canvas zoom and pan | **To do** | [04-canvas-zoom-pan.md](04-canvas-zoom-pan.md) |
-| 6 | "AI guesses your drawing" game | **To do** | [05-drawing-game.md](05-drawing-game.md) |
-| 7 | Slide-show control | **To do, redesigned** (the original design cannot work, see the spec) | [03-presenter-mode.md](03-presenter-mode.md) |
+| 5 | Two-hand canvas zoom and pan | **Done** | [04-canvas-zoom-pan.md](04-canvas-zoom-pan.md) |
+| 6 | "AI guesses your drawing" game | **Done** | [05-drawing-game.md](05-drawing-game.md) |
+| 7 | Slide-show control | **Done** | [03-presenter-mode.md](03-presenter-mode.md) |
 
 Extra work that the features above depend on or that is still open:
 
-| Id | Work | Spec |
-|---|---|---|
-| R0 | Split `gesture_app.py` (1,071 lines) into one file per screen so agents can work in parallel | [00-refactor-screens.md](00-refactor-screens.md) |
-| I1 | Shared infrastructure: always-on-top non-focus HUD window, OS input backend, foreground-window info | [01-hud-window-and-input.md](01-hud-window-and-input.md) |
-| H | Housekeeping and QA: live Gemini check, Voice screen parity, tuning guide, docs, CI, unused modules | [07-housekeeping-qa.md](07-housekeeping-qa.md) |
+| Id | Work | Status | Spec |
+|---|---|---|---|
+| R0 | Split `gesture_app.py` (1,071 lines) into one file per screen | **Done** | [00-refactor-screens.md](00-refactor-screens.md) |
+| I1 | Shared infrastructure: always-on-top non-focus HUD window, OS input backend, foreground-window info | **Done** | [01-hud-window-and-input.md](01-hud-window-and-input.md) |
+| H | Housekeeping and QA: live Gemini check, Voice screen parity, tuning guide, docs, CI, unused modules | **Done** | [07-housekeeping-qa.md](07-housekeeping-qa.md) |
 
 ## Recommended order and dependencies
 
