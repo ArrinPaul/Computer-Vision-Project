@@ -20,9 +20,8 @@ VOICE = "voice"
 CALIBRATE = "calibrate"
 MEDIA = "media"
 GESTURES = "gestures"
-AIR_MOUSE = "air_mouse"
-PRESENTER = "presenter"
 GAME = "game"
+SETTINGS = "settings"
 
 
 @dataclass

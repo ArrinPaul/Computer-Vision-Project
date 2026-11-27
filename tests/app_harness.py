@@ -121,7 +121,7 @@ class AppTestCase(unittest.TestCase):
         app = self.app
         buttons = (app.menu_buttons + app.footer_buttons + app.camera_buttons + app.canvas_buttons
                    + app.media_buttons + app.gesture_buttons + app._gesture_rows()
-                   + app.cancel_buttons + [app.help_close])
+                   + app.cancel_buttons + app.settings_buttons + [app.help_close])
         x, y, w, h = next(b.rect for b in buttons if b.id == button_id)
         return (x + w / 2) / W, (y + h / 2) / H
 

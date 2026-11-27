@@ -28,7 +28,7 @@ _NUMBER_WORDS: Dict[str, int] = {
 }
 
 VALID_COLORS = {"red", "green", "blue", "yellow", "white", "black"}
-VALID_MODES = {"canvas", "camera", "media", "menu", "game", "air_mouse", "presenter", "gestures"}
+VALID_MODES = {"canvas", "camera", "media", "menu", "game", "gestures"}
 
 COMMAND_SCREENS: Dict[str, List[str]] = {
     "go_to": ["any"],
@@ -98,7 +98,7 @@ BRIDGE_TOOL_SPECS: List[dict] = [
             },
             "mode": {
                 "type": "string",
-                "enum": ["canvas", "camera", "media", "menu", "game", "air_mouse", "presenter", "gestures"],
+                "enum": ["canvas", "camera", "media", "menu", "game", "gestures"],
                 "description": "Target screen for go_to.",
             },
             "continuous_state": {
@@ -175,10 +175,6 @@ def parse_command(text: str, current_mode: str = "") -> Optional[AppCommand]:
         return AppCommand("go_to", {"mode": "media"})
     if target in ("game", "drawing game", "pictionary"):
         return AppCommand("go_to", {"mode": "game"})
-    if target in ("air mouse", "mouse"):
-        return AppCommand("go_to", {"mode": "air_mouse"})
-    if target in ("presenter", "slides", "presentation"):
-        return AppCommand("go_to", {"mode": "presenter"})
     if target in ("my gestures", "gestures"):
         return AppCommand("go_to", {"mode": "gestures"})
 

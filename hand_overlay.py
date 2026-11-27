@@ -6,6 +6,8 @@ from typing import Optional, Sequence, Tuple
 
 import cv2
 
+from ui_widgets import ACCENT, MUTED, draw_panel, draw_text
+
 # Landmark pairs that make up the hand "pipelines": thumb, four fingers, palm.
 HAND_CONNECTIONS = [
     (0, 1), (1, 2), (2, 3), (3, 4),          # thumb
@@ -79,7 +81,7 @@ def draw_cursor(
                         0.5, (255, 0, 255), 2, cv2.LINE_AA)
     if hold_progress > 0:
         cv2.ellipse(frame, (x, y), (34, 34), -90, 0, int(360 * hold_progress),
-                    (245, 135, 66), 4, cv2.LINE_AA)
+                    (255, 140, 108), 4, cv2.LINE_AA)
 
 
 def draw_info_panel(
@@ -89,17 +91,14 @@ def draw_info_panel(
     handedness: Optional[str],
     origin: Optional[Tuple[int, int]] = None,
 ) -> None:
-    """Small 'Hand Tracking Info' box (bottom-left by default)."""
+    """Small 'Hand Tracking Info' card (bottom-left by default)."""
     h = frame.shape[0]
     w_panel, h_panel = 250, 110
     x, y = origin or (10, h - h_panel - 10)
-    cv2.rectangle(frame, (x, y), (x + w_panel, y + h_panel), (30, 30, 30), -1)
-    cv2.rectangle(frame, (x, y), (x + w_panel, y + h_panel), (100, 100, 100), 2)
-    cv2.putText(frame, "Hand Tracking Info", (x + 10, y + 24),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
+    draw_panel(frame, (x, y, w_panel, h_panel), radius=14, alpha=0.82)
+    draw_text(frame, "Hand Tracking", (x + 14, y + 26), 0.55, MUTED, 1, shadow=False)
     lines = [f"Gesture: {gesture}", f"Confidence: {confidence:.2f}"]
     if handedness:
         lines.append(f"Hand: {handedness}")
     for i, text in enumerate(lines):
-        cv2.putText(frame, text, (x + 10, y + 52 + i * 22),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1, cv2.LINE_AA)
+        draw_text(frame, text, (x + 14, y + 54 + i * 22), 0.5, ACCENT, 1, shadow=False)

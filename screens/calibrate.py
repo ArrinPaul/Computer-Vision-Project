@@ -9,7 +9,7 @@ import numpy as np
 from calibration import CORNERS, Calibrator
 from interaction import INDEX_TIP, Button
 from screens.base import CALIBRATE, MENU, FrameContext, Screen
-from ui_widgets import ACCENT, MUTED, TEXT, draw_button, draw_toast
+from ui_widgets import ACCENT, MUTED, SUCCESS, TEXT, draw_button, draw_panel, draw_text, draw_toast
 
 if TYPE_CHECKING:
     from gesture_app import GestureApp
@@ -69,10 +69,10 @@ class CalibrateScreen(Screen):
         for i, (name, (fx, fy)) in enumerate(CORNERS):
             pos = (pad + int(fx * (w - 2 * pad)), pad + int(fy * (h - 2 * pad)))
             if i < cal.index:
-                cv2.circle(frame, pos, 22, (0, 200, 0), -1, cv2.LINE_AA)
+                cv2.circle(frame, pos, 22, SUCCESS, -1, cv2.LINE_AA)
             elif i == cal.index:
                 pulse = 26 + int(4 * math.sin(now * 6))
-                cv2.circle(frame, pos, pulse, (0, 255, 255), 3, cv2.LINE_AA)
+                cv2.circle(frame, pos, pulse, ACCENT, 3, cv2.LINE_AA)
                 if cal.progress(now) > 0:
                     cv2.ellipse(
                         frame,
@@ -90,23 +90,14 @@ class CalibrateScreen(Screen):
         if cal.current:
             name = cal.current[0]
             lines = [
-                f"Calibration {cal.index + 1}/4: reach toward the {name} corner",
-                "Hold your fingertip still at the furthest point you can comfortably reach",
+                (f"Calibration {cal.index + 1}/4: reach toward the {name} corner", 0.8, TEXT, 2),
+                ("Hold your fingertip still at the furthest point you can comfortably reach", 0.6, MUTED, 1),
             ]
-            for k, text in enumerate(lines):
-                size = cv2.getTextSize(
-                    text, cv2.FONT_HERSHEY_SIMPLEX, 0.8 if k == 0 else 0.6, 2 if k == 0 else 1
-                )[0]
-                cv2.putText(
-                    frame,
-                    text,
-                    ((w - size[0]) // 2, h // 2 - 20 + 40 * k),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.8 if k == 0 else 0.6,
-                    TEXT if k == 0 else MUTED,
-                    2 if k == 0 else 1,
-                    cv2.LINE_AA,
-                )
+            panel_w, panel_h = 760, 92
+            draw_panel(frame, ((w - panel_w) // 2, h // 2 - 56, panel_w, panel_h), radius=16, alpha=0.82)
+            for k, (text, scale, color, thick) in enumerate(lines):
+                draw_text(frame, text, (w // 2, h // 2 - 16 + 40 * k), scale, color, thick,
+                          shadow=False, align="center")
         if raw is not None:  # where the camera actually sees the fingertip
             cv2.circle(
                 frame,

@@ -7,7 +7,7 @@ import numpy as np
 
 from interaction import INDEX_TIP, THUMB_TIP, Button
 from screens.base import GESTURES, MEDIA, FrameContext, Screen
-from ui_widgets import draw_button, draw_hint, draw_toast
+from ui_widgets import draw_button, draw_hint, draw_text, draw_toast
 
 if TYPE_CHECKING:
     from gesture_app import GestureApp
@@ -74,16 +74,8 @@ class MediaScreen(Screen):
             self.app.height,
         )
         if not self.app.actions.available:
-            cv2.putText(
-                base,
-                "Media control is not available on this machine",
-                (14, self.app.height - 24),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.55,
-                (0, 0, 255),
-                1,
-                cv2.LINE_AA,
-            )
+            draw_text(base, "Media control is not available on this machine",
+                      (14, self.app.height - 24), 0.55, (90, 90, 235), 1)
         draw_toast(base, self.app._toast, ctx.now, self.app.width)
         self.app._ui = (ctx.cursor, ctx.hand, ctx.pinching, result, False)
         return base

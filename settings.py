@@ -17,7 +17,7 @@ DEFAULTS: Dict[str, Any] = {
     "active_area": list(DEFAULT_AREA),
     "dominant_hand": "any",
     "sound": True,
-    "presenter_allow_start_keys": False,
+    "show_skeleton": True,
     "ai_drawings_consent": None,
     "game_high_score": 0,
 }
@@ -35,20 +35,23 @@ def _valid_area(value) -> Optional[Tuple[float, float, float, float]]:
     return (x0, y0, x1, y1)
 
 
+INVALID = object()  # distinct from None, which is itself a valid ai_drawings_consent value
+
+
 def _clean(key: str, value):
-    """Return a valid value for `key`, or None when `value` is not acceptable."""
-    if key in ("tutorial_done", "sound", "presenter_allow_start_keys"):
-        return value if isinstance(value, bool) else None
+    """Return a valid value for `key`, or INVALID when `value` is not acceptable."""
+    if key in ("tutorial_done", "sound", "show_skeleton"):
+        return value if isinstance(value, bool) else INVALID
     if key == "ai_drawings_consent":
-        return value if (value is None or isinstance(value, bool)) else None
+        return value if (value is None or isinstance(value, bool)) else INVALID
     if key == "game_high_score":
-        return int(value) if (isinstance(value, int) and not isinstance(value, bool) and value >= 0) else None
+        return int(value) if (isinstance(value, int) and not isinstance(value, bool) and value >= 0) else INVALID
     if key == "dominant_hand":
-        return value if value in HANDS else None
+        return value if value in HANDS else INVALID
     if key == "active_area":
         area = _valid_area(value)
-        return list(area) if area else None
-    return None
+        return list(area) if area else INVALID
+    return INVALID
 
 
 class Settings:
@@ -58,7 +61,7 @@ class Settings:
         self.data: Dict[str, Any] = {k: (list(v) if isinstance(v, list) else v) for k, v in DEFAULTS.items()}
         for key, value in overrides.items():
             cleaned = _clean(key, value)
-            if cleaned is not None:
+            if cleaned is not INVALID:
                 self.data[key] = cleaned
 
     @classmethod
@@ -72,7 +75,7 @@ class Settings:
         if isinstance(stored, dict):
             for key in DEFAULTS:
                 cleaned = _clean(key, stored.get(key))
-                if cleaned is not None:
+                if cleaned is not INVALID:
                     settings.data[key] = cleaned
         return settings
 
@@ -91,7 +94,7 @@ class Settings:
 
     def set(self, key: str, value) -> bool:
         cleaned = _clean(key, value)
-        if cleaned is None:
+        if cleaned is INVALID:
             return False
         self.data[key] = cleaned
         self.save()
@@ -107,8 +110,8 @@ class Settings:
         return self.data["sound"]
 
     @property
-    def presenter_allow_start_keys(self) -> bool:
-        return self.data["presenter_allow_start_keys"]
+    def show_skeleton(self) -> bool:
+        return self.data["show_skeleton"]
 
     @property
     def ai_drawings_consent(self) -> Optional[bool]:

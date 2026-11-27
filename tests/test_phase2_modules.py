@@ -62,6 +62,18 @@ class SettingsTests(unittest.TestCase):
         s.set("sound", False)
         self.assertEqual(os.listdir(self.tmp.name), [])
 
+    def test_ai_drawings_consent_can_be_reset_to_none(self):
+        """None is a valid value for ai_drawings_consent ('ask next time'), not
+        a rejected one: set() must be able to write it back after it was True
+        or False, the same as any other valid value."""
+        s = Settings(self.path)
+        self.assertTrue(s.set("ai_drawings_consent", True))
+        self.assertIs(s.ai_drawings_consent, True)
+        self.assertTrue(s.set("ai_drawings_consent", None))
+        self.assertIsNone(s.ai_drawings_consent)
+        s2 = Settings.load(self.path)
+        self.assertIsNone(s2.ai_drawings_consent)
+
 
 class ActiveAreaTests(unittest.TestCase):
     def test_maps_and_clamps(self):

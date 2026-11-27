@@ -10,7 +10,20 @@ from gesture_trainer import MAX_GESTURES, Recorder, extract_features
 from interaction import Button
 from media_actions import ACTIONS, next_action
 from screens.base import GESTURES, MEDIA, FrameContext, Screen
-from ui_widgets import ACCENT, MUTED, PANEL, TEXT, draw_button, draw_hint, draw_toast
+from ui_widgets import (
+    ACCENT,
+    BORDER,
+    MUTED,
+    SURFACE,
+    SURFACE_HOVER,
+    TEXT,
+    draw_button,
+    draw_hint,
+    draw_panel,
+    draw_text,
+    draw_toast,
+    rounded_rect,
+)
 
 if TYPE_CHECKING:
     from gesture_app import GestureApp
@@ -143,110 +156,38 @@ class GesturesScreen(Screen):
                 label = f"Action: {ACTIONS[selected.action]}" if selected else "Action"
             draw_button(frame, Button(b.id, label, b.rect), result)
         if not self.app.library.gestures:
-            cv2.putText(
-                frame,
-                "No personal gestures yet. Press Record, then hold a pose you like.",
-                (40, 150),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.7,
-                MUTED,
-                1,
-                cv2.LINE_AA,
-            )
+            draw_text(frame, "No personal gestures yet. Press Record, then hold a pose you like.",
+                      (40, 150), 0.7, MUTED, 1)
         for row in rows:
             g = self.app.library.get(row.label)
             if g is None:
                 continue
             x, y, w, h = row.rect
             chosen = row.label == self.app._selected
-            cv2.rectangle(frame, (x, y), (x + w, y + h), (70, 55, 40) if chosen else PANEL, -1)
-            cv2.rectangle(
-                frame,
-                (x, y),
-                (x + w, y + h),
-                ACCENT if (chosen or result.hovered == row.id) else (100, 100, 100),
-                2,
-            )
-            cv2.putText(
-                frame,
-                row.label,
-                (x + 12, y + 32),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.7,
-                TEXT,
-                2,
-                cv2.LINE_AA,
-            )
-            cv2.putText(
-                frame,
-                ACTIONS[g.action],
-                (x + 190, y + 32),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.6,
-                (0, 255, 255) if g.action != "none" else MUTED,
-                1,
-                cv2.LINE_AA,
-            )
-            if result.hovered == row.id and result.progress > 0:
-                cv2.rectangle(
-                    frame,
-                    (x, y + h - 5),
-                    (x + int(w * result.progress), y + h),
-                    ACCENT,
-                    -1,
-                )
+            hovered = result.hovered == row.id
+            draw_panel(frame, (x, y, w, h), radius=10,
+                       fill=SURFACE_HOVER if chosen else SURFACE,
+                       border=ACCENT if (chosen or hovered) else BORDER, alpha=1.0, shadow=False)
+            draw_text(frame, row.label, (x + 12, y + 32), 0.7, TEXT, 2, shadow=False)
+            draw_text(frame, ACTIONS[g.action], (x + 190, y + 32), 0.6,
+                      ACCENT if g.action != "none" else MUTED, 1, shadow=False)
+            if hovered and result.progress > 0:
+                rounded_rect(frame, (x, y + h - 5), (x + int(w * result.progress), y + h), ACCENT, -1, radius=2)
         if seen:
-            cv2.putText(
-                frame,
-                f"Seen now: {seen[0]} ({seen[1]:.0%})",
-                (500, 150),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.9,
-                (0, 255, 255),
-                2,
-                cv2.LINE_AA,
-            )
+            draw_text(frame, f"Seen now: {seen[0]} ({seen[1]:.0%})", (500, 150), 0.9, ACCENT, 2)
         elif self.app.library.gestures and not recording:
-            cv2.putText(
-                frame,
-                "Show a gesture to test it",
-                (500, 150),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.7,
-                MUTED,
-                1,
-                cv2.LINE_AA,
-            )
+            draw_text(frame, "Show a gesture to test it", (500, 150), 0.7, MUTED, 1)
         if recording:
             for b in self.cancel_buttons:
                 draw_button(frame, b, result)
             if rec.state == Recorder.COUNTDOWN:
                 n = str(max(1, math.ceil(rec.remaining(now))))
-                size = cv2.getTextSize(n, cv2.FONT_HERSHEY_DUPLEX, 5, 7)[0]
-                cv2.putText(
-                    frame,
-                    n,
-                    ((self.app.width - size[0]) // 2, 360),
-                    cv2.FONT_HERSHEY_DUPLEX,
-                    5,
-                    (255, 255, 255),
-                    7,
-                    cv2.LINE_AA,
-                )
+                draw_text(frame, n, (self.app.width // 2, 400), 5, TEXT, 7,
+                          font=cv2.FONT_HERSHEY_DUPLEX, align="center")
                 text = "Get your pose ready"
             else:
                 text = f"Recording... hold the pose ({len(rec.samples)} samples)"
-            ts = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.9, 2)[0]
-            cv2.putText(
-                frame,
-                text,
-                ((self.app.width - ts[0]) // 2, 440),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.9,
-                (0, 255, 255),
-                2,
-                cv2.LINE_AA,
-            )
+            draw_text(frame, text, (self.app.width // 2, 440), 0.9, ACCENT, 2, align="center")
         if not recording:
             draw_hint(
                 frame,

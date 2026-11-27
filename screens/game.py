@@ -1,7 +1,7 @@
 """Drawing game screen: Pictionary-style game against Gemini AI or in friend mode."""
 
 import threading
-from typing import TYPE_CHECKING, Callable, List, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, List, Optional
 
 import cv2
 import numpy as np
@@ -11,11 +11,9 @@ from game_mode import (
     DRAWING,
     GUESSING,
     INTRO,
-    QUIT,
     RESULT,
     SUMMARY,
     GameSession,
-    RoundResult,
 )
 from hand_tracker_enhanced import HandPose
 from interaction import Button, INDEX_TIP, THUMB_TIP
@@ -23,11 +21,13 @@ from screens.base import GAME, FrameContext, Screen
 from ui_widgets import (
     ACCENT,
     MUTED,
-    PANEL,
+    SUCCESS,
     SWATCHES,
     TEXT,
     draw_button,
     draw_hint,
+    draw_panel,
+    draw_text,
     draw_toast,
 )
 from words import WordBank
@@ -190,7 +190,6 @@ class GameScreen(Screen):
 
         # Check for round state transitions
         if self.session.state != self._prev_session_state:
-            prev = self._prev_session_state
             self._prev_session_state = self.session.state
 
             if self.session.state == INTRO:
@@ -223,19 +222,16 @@ class GameScreen(Screen):
         result = self.app.selector.update(self._consent_buttons, ctx.cursor, ctx.pinching, ctx.now)
 
         cx, cy = w // 2, h // 2
-        cv2.rectangle(base, (cx - 300, cy - 140), (cx + 300, cy + 140), PANEL, -1)
-        cv2.rectangle(base, (cx - 300, cy - 140), (cx + 300, cy + 140), ACCENT, 2)
+        draw_panel(base, (cx - 300, cy - 140, 600, 280), radius=20, border=ACCENT, alpha=0.92)
 
-        title = "AI Drawing Guessing Consent"
-        t_sz = cv2.getTextSize(title, cv2.FONT_HERSHEY_DUPLEX, 0.9, 2)[0]
-        cv2.putText(base, title, (cx - t_sz[0] // 2, cy - 80), cv2.FONT_HERSHEY_DUPLEX, 0.9, TEXT, 2, cv2.LINE_AA)
+        draw_text(base, "AI Drawing Guessing Consent", (cx, cy - 80), 0.9, TEXT, 2,
+                  font=cv2.FONT_HERSHEY_DUPLEX, align="center")
 
         msg1 = "To let Gemini guess your sketches, your drawing"
         msg2 = "is sent to Google. No personal info is attached."
         msg3 = "Choose Friend mode to judge locally without sending."
         for idx, m in enumerate((msg1, msg2, msg3)):
-            m_sz = cv2.getTextSize(m, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 1)[0]
-            cv2.putText(base, m, (cx - m_sz[0] // 2, cy - 30 + idx * 25), cv2.FONT_HERSHEY_SIMPLEX, 0.55, MUTED, 1, cv2.LINE_AA)
+            draw_text(base, m, (cx, cy - 30 + idx * 25), 0.55, MUTED, 1, align="center")
 
         for b in self._consent_buttons:
             draw_button(base, b, result)
@@ -257,12 +253,10 @@ class GameScreen(Screen):
         result = self.app.selector.update(self._confirm_buttons, ctx.cursor, ctx.pinching, ctx.now)
 
         cx, cy = w // 2, h // 2
-        cv2.rectangle(base, (cx - 260, cy - 100), (cx + 260, cy + 120), PANEL, -1)
-        cv2.rectangle(base, (cx - 260, cy - 100), (cx + 260, cy + 120), (0, 0, 255), 2)
+        draw_panel(base, (cx - 260, cy - 100, 520, 220), radius=20, border=(90, 90, 235), alpha=0.92)
 
-        txt = "Quit game and return to menu?"
-        sz = cv2.getTextSize(txt, cv2.FONT_HERSHEY_DUPLEX, 0.8, 2)[0]
-        cv2.putText(base, txt, (cx - sz[0] // 2, cy - 30), cv2.FONT_HERSHEY_DUPLEX, 0.8, TEXT, 2, cv2.LINE_AA)
+        draw_text(base, "Quit game and return to menu?", (cx, cy - 30), 0.8, TEXT, 2,
+                  font=cv2.FONT_HERSHEY_DUPLEX, align="center")
 
         for b in self._confirm_buttons:
             draw_button(base, b, result)
@@ -283,16 +277,14 @@ class GameScreen(Screen):
         cx, cy = w // 2, h // 2
 
         # Intro Card
-        cv2.rectangle(base, (cx - 280, cy - 120), (cx + 280, cy + 120), PANEL, -1)
-        cv2.rectangle(base, (cx - 280, cy - 120), (cx + 280, cy + 120), ACCENT, 2)
+        draw_panel(base, (cx - 280, cy - 120, 560, 240), radius=24, border=ACCENT, alpha=0.92)
 
         round_txt = f"Round {self.session.round_no} of {self.session.rounds}"
-        r_sz = cv2.getTextSize(round_txt, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 1)[0]
-        cv2.putText(base, round_txt, (cx - r_sz[0] // 2, cy - 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7, MUTED, 1, cv2.LINE_AA)
+        draw_text(base, round_txt, (cx, cy - 60), 0.7, MUTED, 1, align="center")
 
         draw_word = self.session.word.upper()
-        w_sz = cv2.getTextSize(draw_word, cv2.FONT_HERSHEY_DUPLEX, 1.8, 3)[0]
-        cv2.putText(base, draw_word, (cx - w_sz[0] // 2, cy + 30), cv2.FONT_HERSHEY_DUPLEX, 1.8, (0, 255, 255), 3, cv2.LINE_AA)
+        draw_text(base, draw_word, (cx, cy + 30), 1.8, ACCENT, 3,
+                  font=cv2.FONT_HERSHEY_DUPLEX, align="center")
 
         self.app._ui = (ctx.cursor, ctx.hand, ctx.pinching, None, False)
         return base
@@ -340,7 +332,7 @@ class GameScreen(Screen):
         rem = self.session.remaining(ctx.now)
         bar_frac = rem / self.session.draw_seconds
         bar_w = int(w * bar_frac)
-        bar_color = (0, 255, 0) if rem > 10 else ((0, 200, 255) if rem > 5 else (0, 0, 255))
+        bar_color = SUCCESS if rem > 10 else ((0, 200, 255) if rem > 5 else (70, 70, 235))
         cv2.rectangle(base, (0, 0), (bar_w, 6), bar_color, -1)
 
         # Tick audio cue in final 5 seconds
@@ -351,9 +343,8 @@ class GameScreen(Screen):
                 self.app._cue("tick")
 
         # Header Word and Score
-        word_banner = f"Draw: {self.session.word.upper()}   |   Score: {self.session.score}"
-        wb_sz = cv2.getTextSize(word_banner, cv2.FONT_HERSHEY_DUPLEX, 0.7, 2)[0]
-        cv2.putText(base, word_banner, ((w - wb_sz[0]) // 2, 45), cv2.FONT_HERSHEY_DUPLEX, 0.7, TEXT, 2, cv2.LINE_AA)
+        word_banner = f"Draw: {self.session.word.upper()}   ·   Score: {self.session.score}"
+        draw_text(base, word_banner, (w // 2, 45), 0.7, TEXT, 2, font=cv2.FONT_HERSHEY_DUPLEX, align="center")
 
         # Eraser preview ring
         if self.app._eraser_pos is not None:
@@ -453,26 +444,21 @@ class GameScreen(Screen):
 
             if not self._guess_error:
                 # Still thinking
-                cv2.rectangle(base, (cx - 200, cy - 80), (cx + 200, cy + 80), PANEL, -1)
-                cv2.rectangle(base, (cx - 200, cy - 80), (cx + 200, cy + 80), ACCENT, 2)
-                txt = "AI is thinking..."
-                sz = cv2.getTextSize(txt, cv2.FONT_HERSHEY_DUPLEX, 1.0, 2)[0]
-                cv2.putText(base, txt, (cx - sz[0] // 2, cy + 10), cv2.FONT_HERSHEY_DUPLEX, 1.0, TEXT, 2, cv2.LINE_AA)
+                draw_panel(base, (cx - 200, cy - 80, 400, 160), radius=20, border=ACCENT, alpha=0.92)
+                draw_text(base, "AI is thinking…", (cx, cy + 10), 1.0, TEXT, 2,
+                          font=cv2.FONT_HERSHEY_DUPLEX, align="center")
                 self.app._ui = (ctx.cursor, ctx.hand, ctx.pinching, None, False)
                 return base
 
         # Friend mode judging (or fallback after AI error)
         result = self.app.selector.update(self._friend_buttons, ctx.cursor, ctx.pinching, ctx.now)
-        cv2.rectangle(base, (cx - 280, cy - 110), (cx + 280, cy + 140), PANEL, -1)
-        cv2.rectangle(base, (cx - 280, cy - 110), (cx + 280, cy + 140), (0, 255, 255), 2)
+        draw_panel(base, (cx - 280, cy - 110, 560, 250), radius=20, border=ACCENT, alpha=0.92)
 
         hdr = "Friend Mode Judgment" if not self._guess_error else "AI Unreachable - Friend Judgment"
-        h_sz = cv2.getTextSize(hdr, cv2.FONT_HERSHEY_SIMPLEX, 0.65, 1)[0]
-        cv2.putText(base, hdr, (cx - h_sz[0] // 2, cy - 65), cv2.FONT_HERSHEY_SIMPLEX, 0.65, MUTED, 1, cv2.LINE_AA)
+        draw_text(base, hdr, (cx, cy - 65), 0.65, MUTED, 1, align="center")
 
         target_txt = f"Target: {self.session.word.upper()}"
-        t_sz = cv2.getTextSize(target_txt, cv2.FONT_HERSHEY_DUPLEX, 1.1, 2)[0]
-        cv2.putText(base, target_txt, (cx - t_sz[0] // 2, cy - 10), cv2.FONT_HERSHEY_DUPLEX, 1.1, (0, 255, 255), 2, cv2.LINE_AA)
+        draw_text(base, target_txt, (cx, cy - 10), 1.1, ACCENT, 2, font=cv2.FONT_HERSHEY_DUPLEX, align="center")
 
         for b in self._friend_buttons:
             draw_button(base, b, result)
@@ -494,26 +480,21 @@ class GameScreen(Screen):
 
         # Result card
         matched = res.matched if res else False
-        b_color = (0, 255, 0) if matched else (0, 0, 255)
-        cv2.rectangle(base, (cx - 300, cy - 130), (cx + 300, cy + 130), PANEL, -1)
-        cv2.rectangle(base, (cx - 300, cy - 130), (cx + 300, cy + 130), b_color, 2)
+        b_color = SUCCESS if matched else (90, 90, 235)
+        draw_panel(base, (cx - 300, cy - 130, 600, 260), radius=24, border=b_color, alpha=0.92)
 
         header = "CORRECT!" if matched else "NOT THIS TIME"
-        h_sz = cv2.getTextSize(header, cv2.FONT_HERSHEY_DUPLEX, 1.3, 3)[0]
-        cv2.putText(base, header, (cx - h_sz[0] // 2, cy - 60), cv2.FONT_HERSHEY_DUPLEX, 1.3, b_color, 3, cv2.LINE_AA)
+        draw_text(base, header, (cx, cy - 60), 1.3, b_color, 3, font=cv2.FONT_HERSHEY_DUPLEX, align="center")
 
         pts_txt = f"+{res.total_points} points" if (res and matched) else "+0 points"
-        p_sz = cv2.getTextSize(pts_txt, cv2.FONT_HERSHEY_DUPLEX, 0.9, 2)[0]
-        cv2.putText(base, pts_txt, (cx - p_sz[0] // 2, cy - 15), cv2.FONT_HERSHEY_DUPLEX, 0.9, (0, 255, 255), 2, cv2.LINE_AA)
+        draw_text(base, pts_txt, (cx, cy - 15), 0.9, ACCENT, 2, font=cv2.FONT_HERSHEY_DUPLEX, align="center")
 
         ans_txt = f"It was: {res.word.upper()}" if res else ""
-        a_sz = cv2.getTextSize(ans_txt, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 1)[0]
-        cv2.putText(base, ans_txt, (cx - a_sz[0] // 2, cy + 35), cv2.FONT_HERSHEY_SIMPLEX, 0.7, TEXT, 1, cv2.LINE_AA)
+        draw_text(base, ans_txt, (cx, cy + 35), 0.7, TEXT, 1, align="center")
 
         if res and res.guesses and not res.manual:
             g_txt = f"Guesses: {', '.join(res.guesses)}"
-            g_sz = cv2.getTextSize(g_txt, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 1)[0]
-            cv2.putText(base, g_txt, (cx - g_sz[0] // 2, cy + 75), cv2.FONT_HERSHEY_SIMPLEX, 0.6, MUTED, 1, cv2.LINE_AA)
+            draw_text(base, g_txt, (cx, cy + 75), 0.6, MUTED, 1, align="center")
 
         self.app._ui = (ctx.cursor, ctx.hand, ctx.pinching, None, False)
         return base
@@ -531,28 +512,22 @@ class GameScreen(Screen):
         result = self.app.selector.update(self._summary_buttons, ctx.cursor, ctx.pinching, ctx.now)
 
         # Summary box
-        cv2.rectangle(base, (cx - 320, cy - 200), (cx + 320, cy + 180), PANEL, -1)
-        cv2.rectangle(base, (cx - 320, cy - 200), (cx + 320, cy + 180), ACCENT, 2)
+        draw_panel(base, (cx - 320, cy - 200, 640, 380), radius=24, border=ACCENT, alpha=0.92)
 
-        title = "GAME OVER"
-        t_sz = cv2.getTextSize(title, cv2.FONT_HERSHEY_DUPLEX, 1.4, 3)[0]
-        cv2.putText(base, title, (cx - t_sz[0] // 2, cy - 145), cv2.FONT_HERSHEY_DUPLEX, 1.4, (0, 255, 255), 3, cv2.LINE_AA)
+        draw_text(base, "GAME OVER", (cx, cy - 145), 1.4, ACCENT, 3, font=cv2.FONT_HERSHEY_DUPLEX, align="center")
 
         score_txt = f"Final Score: {self.session.score}"
-        s_sz = cv2.getTextSize(score_txt, cv2.FONT_HERSHEY_DUPLEX, 1.0, 2)[0]
-        cv2.putText(base, score_txt, (cx - s_sz[0] // 2, cy - 95), cv2.FONT_HERSHEY_DUPLEX, 1.0, TEXT, 2, cv2.LINE_AA)
+        draw_text(base, score_txt, (cx, cy - 95), 1.0, TEXT, 2, font=cv2.FONT_HERSHEY_DUPLEX, align="center")
 
         best = getattr(self.app.settings, "game_high_score", self.session.score)
-        b_txt = f"Personal Best: {best}"
-        b_sz = cv2.getTextSize(b_txt, cv2.FONT_HERSHEY_SIMPLEX, 0.65, 1)[0]
-        cv2.putText(base, b_txt, (cx - b_sz[0] // 2, cy - 60), cv2.FONT_HERSHEY_SIMPLEX, 0.65, MUTED, 1, cv2.LINE_AA)
+        draw_text(base, f"Personal Best: {best}", (cx, cy - 60), 0.65, MUTED, 1, align="center")
 
         # Per-round breakdown
         for idx, r in enumerate(self.session.history[:5]):
             m_icon = "+" if r.matched else "-"
             r_line = f"R{r.round_no}: {r.word.capitalize()} -> {m_icon}{r.total_points} pts"
-            col = (0, 255, 0) if r.matched else (100, 100, 100)
-            cv2.putText(base, r_line, (cx - 160, cy - 15 + idx * 28), cv2.FONT_HERSHEY_SIMPLEX, 0.6, col, 1, cv2.LINE_AA)
+            col = SUCCESS if r.matched else (120, 120, 120)
+            draw_text(base, r_line, (cx - 160, cy - 15 + idx * 28), 0.6, col, 1, shadow=False)
 
         for b in self._summary_buttons:
             draw_button(base, b, result)

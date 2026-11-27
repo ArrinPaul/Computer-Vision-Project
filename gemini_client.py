@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.8-flash"
 REQUEST_TIMEOUT_MS = 15000  # a hung request must not hang the voice assistant
 
 _client = None

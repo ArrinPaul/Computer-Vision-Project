@@ -13,7 +13,7 @@ from canvas_view import TwoHandNavigator, View
 from interaction import Button, INDEX_TIP, PinchTracker, THUMB_TIP
 from screens.base import CANVAS, FrameContext, Screen
 from shape_recognition import detect_shape
-from ui_widgets import MUTED, SWATCHES, draw_button, draw_hint, draw_toast
+from ui_widgets import MUTED, SWATCHES, draw_button, draw_hint, draw_text, draw_toast
 
 if TYPE_CHECKING:
     from gesture_app import GestureApp
@@ -227,16 +227,7 @@ class CanvasScreen(Screen):
             f"Pen size {c.current_tool.size}   Zoom {round(self.view.scale * 100)}%   "
             f"Undo {len(c.canvas.history)}   Redo {len(c.canvas.redo_history)}"
         )
-        cv2.putText(
-            frame,
-            text,
-            (14, self.app.height - 24),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.55,
-            MUTED,
-            1,
-            cv2.LINE_AA,
-        )
+        draw_text(frame, text, (14, self.app.height - 24), 0.55, MUTED, 1)
 
     def _run_canvas_action(self, action: str, now: float) -> None:
         if action in ("undo", "redo", "clear", "zoom_reset"):

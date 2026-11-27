@@ -26,7 +26,6 @@ from interaction import (
 from media_actions import MediaActions
 from media_mode import MediaMode
 from module_manager import ModuleManager
-from hud_window import HudWindow
 from voice_bridge import (
     COMMAND_SCREENS,
     AppCommand,
@@ -34,7 +33,6 @@ from voice_bridge import (
     parse_command,
 )
 from screens import (
-    AIR_MOUSE,
     CALIBRATE,
     CAMERA,
     CANVAS,
@@ -42,7 +40,7 @@ from screens import (
     GESTURES,
     MEDIA,
     MENU,
-    PRESENTER,
+    SETTINGS,
     VOICE,
     CalibrateScreen,
     CameraScreen,
@@ -52,6 +50,7 @@ from screens import (
     MediaScreen,
     MenuScreen,
     Screen,
+    SettingsScreen,
     VoiceScreen,
     create_screens,
 )
@@ -64,7 +63,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Re-export mode constants for backward compatibility
 MENU, CANVAS, CAMERA, VOICE, CALIBRATE = MENU, CANVAS, CAMERA, VOICE, CALIBRATE
-MEDIA, GESTURES, AIR_MOUSE, PRESENTER, GAME = MEDIA, GESTURES, AIR_MOUSE, PRESENTER, GAME
+MEDIA, GESTURES, GAME = MEDIA, GESTURES, GAME
 ERASER_RADIUS = 48
 
 
@@ -136,7 +135,6 @@ class GestureApp:
         self._tutorial_saved = self.settings.tutorial_done
         self.calibrator = Calibrator()
         self.help_open = False
-        self.hud = HudWindow("Gesture Control")
 
         self.actions = actions if actions is not None else MediaActions(album_dir=self.save_dir)
         self.library = library if library is not None else GestureLibrary.load()
@@ -176,7 +174,7 @@ class GestureApp:
         self._ink_mask = None
         self._ink_dirty = True
         self._icons = {}
-        self.show_skeleton = True
+        self.show_skeleton = self.settings.show_skeleton
         self.show_debug = False
         self.idle = False  # set by main.py while hand tracking is paused
         self._ui_hand = None
@@ -185,14 +183,6 @@ class GestureApp:
 
         # Screens registry
         self.screens: Dict[str, Screen] = create_screens(self)
-
-    @property
-    def hud_mode_active(self) -> bool:
-        return self.mode in (AIR_MOUSE, PRESENTER) and hasattr(self, "hud") and self.hud.active
-
-    def stop_hud_mode(self) -> None:
-        if self.hud_mode_active:
-            self._back_to_menu()
 
     # ------------------------------------------------------------ compatibility properties
 
@@ -235,6 +225,11 @@ class GestureApp:
     def cancel_buttons(self) -> List[Button]:
         screen: CalibrateScreen = self.screens[CALIBRATE]
         return screen.cancel_buttons
+
+    @property
+    def settings_buttons(self) -> List[Button]:
+        screen: SettingsScreen = self.screens[SETTINGS]
+        return [screen.back_button] + screen.rows
 
     def _tutorial_box(self) -> Tuple[int, int, int, int]:
         screen: MenuScreen = self.screens[MENU]
@@ -651,6 +646,7 @@ class GestureApp:
         now = self._last_now
         if ch == "h":
             self.show_skeleton = not self.show_skeleton
+            self.settings.set("show_skeleton", self.show_skeleton)
         elif ch == "d":
             self.show_debug = not self.show_debug
             self._toast_msg(f"Debug overlay {'on' if self.show_debug else 'off'}", now)
@@ -691,11 +687,6 @@ class GestureApp:
         if hasattr(self, "voice_bridge") and self.voice_bridge:
             try:
                 self.voice_bridge.close()
-            except Exception:
-                pass
-        if hasattr(self, "hud") and self.hud:
-            try:
-                self.hud.leave()
             except Exception:
                 pass
         for m in self.legacy.values():
