@@ -158,7 +158,7 @@ The thresholds, smoothing and shape-recognition rules are explained in [METHODOL
 | Setting | Where | Purpose |
 | :--- | :--- | :--- |
 | `GEMINI_API_KEY` | `.env` | Enables Gemini answers. Without it the assistant gives canned replies. |
-| `voice_config.json` | project root | Speech timeout (5 s), phrase limit (10 s), hover timeout (1.5 s), activation radius (100 px), text-to-speech language and cache size, retry settings, continuous listening and TTS preferences |
+| `voice/voice_config.json` | `voice/` folder | Speech timeout (5 s), phrase limit (10 s), hover timeout (1.5 s), activation radius (100 px), text-to-speech language and cache size, retry settings, continuous listening and TTS preferences |
 
 Never commit `.env`. It is already in `.gitignore`.
 
@@ -242,13 +242,12 @@ This is a working but experimental project.
 - **Peace-sign photo gesture:** fixed. The finger-spread check now scales with hand size instead of using a pixel value.
 - **Windows only.** Volume control, process handling and locking use Windows APIs.
 - **Dependencies:** `torch`, `torchvision`, `transformers` and other unused packages were removed from `requirements.txt`.
-- **One codebase:** `main.py` runs on the generation-2 core. The old single-hand app is in `archive/`. The voice assistant is the original one (with the safety fixes), wrapped by the new app. The pinch and hold thresholds were set without a real hand to tune against, so adjust them in `interaction.py` and `gesture_app.py` if they feel off.
+- **One codebase:** `main.py` runs on the generation-2 core (`core/`), feature backends (`modes/`), and voice/Gemini modules (`voice/`). The pinch and hold thresholds were set without a real hand to tune against, so adjust them in `core/interaction.py` and `core/gesture_app.py` if they feel off.
 - **Speed:** the app's own work per frame is about 3 ms in the menu and 3 to 8 ms in Canvas (it was 38 ms in Canvas). Hand tracking (about 17 ms) is now the biggest cost, and the camera itself delivers 30 frames per second, so that is the ceiling. Cursor smoothing uses a One Euro filter: steady when your hand is still, with about 13 times less lag than the old fixed filter when it moves fast. Tracking runs on a 640-pixel-wide copy of the frame.
-- **Personal gestures are best-effort:** a pose is matched by distance to your recorded samples (threshold 0.18 in hand-size units, set in `gesture_trainer.py`). Record in the lighting and distance you will use, and pick poses that look clearly different from each other. The screen warns when a new pose looks like an existing one.
+- **Personal gestures are best-effort:** a pose is matched by distance to your recorded samples (threshold 0.18 in hand-size units, set in `core/gesture_trainer.py`). Record in the lighting and distance you will use, and pick poses that look clearly different from each other. The screen warns when a new pose looks like an existing one.
 - **Roadmap features completed:** Two-hand Canvas pinch zoom and pan, Pictionary-style AI Drawing game, and Voice-Gesture Bridge.
-- **Gemini:** uses the `google-genai` SDK through `gemini_client.py`. Set `GEMINI_MODEL` in `.env` to change the model (default `gemini-2.5-flash`).
+- **Gemini:** uses the `google-genai` SDK through `voice/gemini_client.py`. Set `GEMINI_MODEL` in `.env` to change the model (default `gemini-2.5-flash`).
 - **Risky voice commands ask first:** `close`, `type` and `lock` wait for you to say "confirm" (or "cancel").
-- **`CHANGES_AFTER_GITHUB_VERSION.md`** is a development note about local commits and is not user documentation.
 - **CI:** a GitHub Actions workflow (`.github/workflows/tests.yml`) runs the tests on push.
 
 ## Troubleshooting
@@ -268,12 +267,11 @@ This is a working but experimental project.
 | Document | Purpose |
 | :--- | :--- |
 | [METHODOLOGY.md](METHODOLOGY.md) | Gesture thresholds, smoothing, shape recognition and the voice command pipeline |
-| [docs/plan/](docs/plan/README.md) | Implementation plan for the remaining features, written so AI agents can pick up one feature each |
-| [CHANGES_AFTER_GITHUB_VERSION.md](CHANGES_AFTER_GITHUB_VERSION.md) | Development note about local changes |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Guidelines for contributing to the repository |
 
 ## Contributing
 
-Issues and pull requests are welcome. Please keep changes small, never commit keys, and describe how you tested a gesture or voice change, since there is no automated test suite.
+Issues and pull requests are welcome. Please keep changes small, never commit keys, run `python -m pytest` to verify the test suite, and describe how you tested a gesture or voice change on hardware.
 
 ## License
 
