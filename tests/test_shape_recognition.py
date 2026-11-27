@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import cv2
 import numpy as np
 
-from shape_recognition import detect_shape
+from modes.shape_recognition import detect_shape
 
 
 def blank():

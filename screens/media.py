@@ -5,12 +5,12 @@ from typing import TYPE_CHECKING, List
 import cv2
 import numpy as np
 
-from interaction import INDEX_TIP, THUMB_TIP, Button
+from core.interaction import INDEX_TIP, THUMB_TIP, Button
 from screens.base import GESTURES, MEDIA, FrameContext, Screen
-from ui_widgets import draw_button, draw_hint, draw_text, draw_toast
+from core.ui_widgets import draw_button, draw_hint, draw_text, draw_toast
 
 if TYPE_CHECKING:
-    from gesture_app import GestureApp
+    from core.gesture_app import GestureApp
 
 
 class MediaScreen(Screen):

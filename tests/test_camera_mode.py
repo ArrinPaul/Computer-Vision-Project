@@ -8,9 +8,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np
 
-from camera_mode import CameraMode
+from modes.camera_mode import CameraMode
 from hand_fixtures import make_hand_at
-from hand_tracker_enhanced import HandPose
+from core.hand_tracker_enhanced import HandPose
 
 
 class CameraModeTests(unittest.TestCase):

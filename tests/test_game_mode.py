@@ -7,8 +7,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from game_mode import DRAWING, GUESSING, INTRO, RESULT, SUMMARY, GameSession, matches, normalize
-from words import WordBank
+from modes.game_mode import DRAWING, GUESSING, INTRO, RESULT, SUMMARY, GameSession, matches, normalize
+from modes.words import WordBank
 
 
 class MatchingTests(unittest.TestCase):

@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 try:
-    from system_controller import SystemController
+    from core.system_controller import SystemController
 except Exception as e:  # pycaw/pyautogui are Windows-only dependencies
     SystemController = None
     SKIP_REASON = str(e)
@@ -39,7 +39,7 @@ class VolumeInterfaceTests(unittest.TestCase):
 
     def test_setup_returns_none_instead_of_raising_when_audio_is_missing(self):
         ctl = SystemController.__new__(SystemController)  # skip __init__ (no audio needed)
-        import system_controller
+        from core import system_controller
 
         original = system_controller.AudioUtilities
         try:

@@ -8,15 +8,15 @@ from typing import TYPE_CHECKING, List
 import cv2
 import numpy as np
 
-from hand_tracker_enhanced import HandPose
-from canvas_view import TwoHandNavigator, View
-from interaction import Button, INDEX_TIP, PinchTracker, THUMB_TIP
+from core.hand_tracker_enhanced import HandPose
+from modes.canvas_view import TwoHandNavigator, View
+from core.interaction import Button, INDEX_TIP, PinchTracker, THUMB_TIP
 from screens.base import CANVAS, FrameContext, Screen
-from shape_recognition import detect_shape
-from ui_widgets import MUTED, SWATCHES, draw_button, draw_hint, draw_text, draw_toast
+from modes.shape_recognition import detect_shape
+from core.ui_widgets import MUTED, SWATCHES, draw_button, draw_hint, draw_text, draw_toast
 
 if TYPE_CHECKING:
-    from gesture_app import GestureApp
+    from core.gesture_app import GestureApp
 
 ERASER_RADIUS = 48
 
@@ -285,7 +285,7 @@ class CanvasScreen(Screen):
         if not self.app._analyzer and not self.app._analyzer_tried:
             self.app._analyzer_tried = True
             try:
-                from ai_drawing_analyzer import AIDrawingAnalyzer
+                from modes.ai_drawing_analyzer import AIDrawingAnalyzer
 
                 self.app._analyzer = AIDrawingAnalyzer()
             except Exception as e:

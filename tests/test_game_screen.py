@@ -11,10 +11,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app_harness import AppTestCase, H, W
-from gesture_app import CANVAS, GAME, MENU
+from core.gesture_app import CANVAS, GAME, MENU
 from hand_fixtures import make_hand_at
 from screens.game import STATE_CONSENT, STATE_QUIT_CONFIRM, GameScreen
-from words import WordBank
+from modes.words import WordBank
 
 
 class GameScreenTests(AppTestCase):

@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app_harness import AppTestCase, H, W  # noqa: F401
-from gesture_app import MENU, SETTINGS
+from core.gesture_app import MENU, SETTINGS
 
 
 class SettingsScreenTests(AppTestCase):

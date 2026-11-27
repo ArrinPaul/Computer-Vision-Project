@@ -9,10 +9,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app_harness import AppTestCase
-from gesture_app import CAMERA, CANVAS, MEDIA, MENU, VOICE
+from core.gesture_app import CAMERA, CANVAS, MEDIA, MENU, VOICE
 from hand_fixtures import make_state
-from hand_tracker_enhanced import HandPose
-from voice_bridge import AppCommand, VoiceBridge
+from core.hand_tracker_enhanced import HandPose
+from voice.voice_bridge import AppCommand, VoiceBridge
 
 
 class FakeSpeechRecognizer:

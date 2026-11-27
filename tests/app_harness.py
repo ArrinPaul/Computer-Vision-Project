@@ -11,11 +11,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np
 
-from gesture_app import CANVAS, MENU, GestureApp
-from gesture_trainer import GestureLibrary
-from media_actions import ACTIONS
+from core.gesture_app import CANVAS, MENU, GestureApp
+from core.gesture_trainer import GestureLibrary
+from modes.media_actions import ACTIONS
 from hand_fixtures import make_hand_at
-from settings import Settings
+from core.settings import Settings
 
 W, H = 1280, 720
 

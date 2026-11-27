@@ -8,11 +8,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 
 from app_harness import FakeMediaActions
-from gesture_engine import GestureEvent, GestureType
-from gesture_trainer import GestureLibrary, extract_features
+from core.gesture_engine import GestureEvent, GestureType
+from core.gesture_trainer import GestureLibrary, extract_features
 from hand_fixtures import make_hand_at, make_landmarks
-from hand_tracker_enhanced import HandPose
-from media_mode import MediaMode
+from core.hand_tracker_enhanced import HandPose
+from modes.media_mode import MediaMode
 from test_gesture_trainer import PEACE, samples_of
 
 

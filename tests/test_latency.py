@@ -11,8 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np
 
-from interaction import CursorSmoother, OneEuroFilter
-from perf import FrameStats
+from core.interaction import CursorSmoother, OneEuroFilter
+from core.perf import FrameStats
 
 DT = 1 / 30
 
@@ -86,7 +86,7 @@ class FrameBudgetTests(unittest.TestCase):
         import math
         import tempfile
 
-        from gesture_app import CANVAS, GestureApp
+        from core.gesture_app import CANVAS, GestureApp
         from hand_fixtures import make_hand_at
 
         W, H = 1280, 720

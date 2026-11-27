@@ -13,10 +13,10 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from gemini_client import get_model_name, is_available
-from llm_service import LLMService
-from voice_bridge import BRIDGE_TOOL_SPECS, validate_bridge_command
-from voice_tools import ToolExecutor, validate_call
+from voice.gemini_client import get_model_name, is_available
+from voice.llm_service import LLMService
+from voice.voice_bridge import BRIDGE_TOOL_SPECS, validate_bridge_command
+from voice.voice_tools import ToolExecutor, validate_call
 
 
 class FakeMedia:
@@ -86,7 +86,7 @@ def main():
     print(f"Phrase: '{bridge_phrase}' (Expected: app_command(canvas_color: blue))")
     t0 = time.time()
     try:
-        from gemini_client import generate_with_tools
+        from voice.gemini_client import generate_with_tools
         system_instruction = "Map user's voice to an app_command call."
         reply = generate_with_tools(bridge_phrase, specs=BRIDGE_TOOL_SPECS, system_instruction=system_instruction)
         elapsed = time.time() - t0

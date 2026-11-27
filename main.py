@@ -10,10 +10,10 @@ import time
 
 import cv2
 
-from gesture_app import GestureApp
-from hand_tracker_enhanced import HandTrackerEnhanced
-from idle import IdleGovernor
-from perf import FrameStats
+from core.gesture_app import GestureApp
+from core.hand_tracker_enhanced import HandTrackerEnhanced
+from core.idle import IdleGovernor
+from core.perf import FrameStats
 
 WINDOW = "Gesture Control"
 TRACK_WIDTH = 640  # landmarks are normalized, so tracking can run on a smaller image

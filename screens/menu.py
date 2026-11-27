@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING, List, Tuple
 import cv2
 import numpy as np
 
-from hand_overlay import draw_info_panel
-from interaction import Button, SelectorResult
+from core.hand_overlay import draw_info_panel
+from core.interaction import Button, SelectorResult
 from screens.base import (
     CAMERA,
     CANVAS,
@@ -18,7 +18,7 @@ from screens.base import (
     FrameContext,
     Screen,
 )
-from ui_widgets import (
+from core.ui_widgets import (
     ACCENT,
     ACCENT_DIM,
     MUTED,
@@ -36,8 +36,8 @@ from ui_widgets import (
 )
 
 if TYPE_CHECKING:
-    from gesture_app import GestureApp
-    from tutorial import Tutorial
+    from core.gesture_app import GestureApp
+    from core.tutorial import Tutorial
 
 
 class MenuScreen(Screen):

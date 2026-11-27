@@ -8,10 +8,10 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from gesture_trainer import GestureLibrary, Recorder, extract_features, pose_distance
+from core.gesture_trainer import GestureLibrary, Recorder, extract_features, pose_distance
 from hand_fixtures import make_hand_at, make_landmarks
-from interaction import hand_scale
-from media_actions import ACTIONS, MediaActions, next_action
+from core.interaction import hand_scale
+from modes.media_actions import ACTIONS, MediaActions, next_action
 
 PEACE = (0, 1, 1, 0, 0)
 FIST = (0, 0, 0, 0, 0)

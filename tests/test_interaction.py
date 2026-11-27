@@ -6,8 +6,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from hand_fixtures import make_landmarks, make_state
-from hand_tracker_enhanced import HandPose
-from interaction import Button, DwellSelector, PinchDetector, PinchTracker
+from core.hand_tracker_enhanced import HandPose
+from core.interaction import Button, DwellSelector, PinchDetector, PinchTracker
 
 
 def shrink(lm, factor):

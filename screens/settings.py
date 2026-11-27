@@ -5,11 +5,11 @@ from typing import TYPE_CHECKING, List
 import cv2
 import numpy as np
 
-from interaction import Button, SelectorResult
+from core.interaction import Button, SelectorResult
 from screens.base import MENU, SETTINGS, FrameContext, Screen
-from settings import HANDS
-from tutorial import Tutorial
-from ui_widgets import (
+from core.settings import HANDS
+from core.tutorial import Tutorial
+from core.ui_widgets import (
     ACCENT,
     BORDER,
     MUTED,
@@ -23,7 +23,7 @@ from ui_widgets import (
 )
 
 if TYPE_CHECKING:
-    from gesture_app import GestureApp
+    from core.gesture_app import GestureApp
 
 ROW_H = 64
 ROW_GAP = 12

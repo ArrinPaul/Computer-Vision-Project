@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING, Callable, List, Optional
 import cv2
 import numpy as np
 
-from game_ai import guess_drawing
-from game_mode import (
+from modes.game_ai import guess_drawing
+from modes.game_mode import (
     DRAWING,
     GUESSING,
     INTRO,
@@ -15,10 +15,10 @@ from game_mode import (
     SUMMARY,
     GameSession,
 )
-from hand_tracker_enhanced import HandPose
-from interaction import Button, INDEX_TIP, THUMB_TIP
+from core.hand_tracker_enhanced import HandPose
+from core.interaction import Button, INDEX_TIP, THUMB_TIP
 from screens.base import GAME, FrameContext, Screen
-from ui_widgets import (
+from core.ui_widgets import (
     ACCENT,
     MUTED,
     SUCCESS,
@@ -30,10 +30,10 @@ from ui_widgets import (
     draw_text,
     draw_toast,
 )
-from words import WordBank
+from modes.words import WordBank
 
 if TYPE_CHECKING:
-    from gesture_app import GestureApp
+    from core.gesture_app import GestureApp
 
 ERASER_RADIUS = 48
 STATE_CONSENT = "consent"

@@ -12,10 +12,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np
 
-import gesture_engine
-from gesture_engine import GestureEngine, GestureType
+from core import gesture_engine
+from core.gesture_engine import GestureEngine, GestureType
 from hand_fixtures import make_landmarks, make_state
-from hand_tracker_enhanced import HandPose, HandTrackerEnhanced
+from core.hand_tracker_enhanced import HandPose, HandTrackerEnhanced
 
 
 class PoseClassificationTests(unittest.TestCase):

@@ -22,11 +22,11 @@ def _load_voice_module():
     stubs["utils"] = types.SimpleNamespace(
         load_icon=None, overlay_image=None, is_point_in_rect=None
     )
-    stubs["system_controller"] = types.SimpleNamespace(SystemController=object)
-    stubs["llm_service"] = types.SimpleNamespace(LLMService=object)
+    stubs["core.system_controller"] = types.SimpleNamespace(SystemController=object)
+    stubs["voice.llm_service"] = types.SimpleNamespace(LLMService=object)
     with mock.patch.dict(sys.modules, stubs):
-        sys.modules.pop("voice_assistant", None)
-        return importlib.import_module("voice_assistant")
+        sys.modules.pop("voice.voice_assistant", None)
+        return importlib.import_module("voice.voice_assistant")
 
 
 voice = _load_voice_module()

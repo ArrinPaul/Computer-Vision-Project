@@ -3,7 +3,7 @@
 Coordinates are normalized (0-1, y grows downward) like MediaPipe output.
 """
 
-from hand_tracker_enhanced import HandPose, HandState
+from core.hand_tracker_enhanced import HandPose, HandState
 
 WRIST, THUMB_TIP, THUMB_IP = 0, 4, 3
 INDEX_PIP, INDEX_TIP = 6, 8

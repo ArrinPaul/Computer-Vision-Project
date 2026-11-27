@@ -7,10 +7,10 @@ import wave
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from calibration import ActiveArea, Calibrator
-from settings import DEFAULT_AREA, Settings
-from sounds import CUES, SoundPlayer, write_cue
-from tutorial import DONE, MOVE, PINCH, SHOW, Tutorial
+from core.calibration import ActiveArea, Calibrator
+from core.settings import DEFAULT_AREA, Settings
+from core.sounds import CUES, SoundPlayer, write_cue
+from core.tutorial import DONE, MOVE, PINCH, SHOW, Tutorial
 
 
 class SettingsTests(unittest.TestCase):

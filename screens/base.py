@@ -5,12 +5,12 @@ from typing import TYPE_CHECKING, List, Optional, Tuple
 
 import numpy as np
 
-from gesture_engine import GestureEvent
-from hand_tracker_enhanced import HandState
-from interaction import Button
+from core.gesture_engine import GestureEvent
+from core.hand_tracker_enhanced import HandState
+from core.interaction import Button
 
 if TYPE_CHECKING:
-    from gesture_app import GestureApp
+    from core.gesture_app import GestureApp
 
 # Mode constants
 MENU = "menu"

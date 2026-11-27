@@ -5,10 +5,10 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from screens.base import VOICE, FrameContext, Screen
-from ui_widgets import draw_hint, draw_toast
+from core.ui_widgets import draw_hint, draw_toast
 
 if TYPE_CHECKING:
-    from gesture_app import GestureApp
+    from core.gesture_app import GestureApp
 
 
 class VoiceScreen(Screen):

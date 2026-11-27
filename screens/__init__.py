@@ -26,7 +26,7 @@ from screens.settings import SettingsScreen
 from screens.voice import VoiceScreen
 
 if TYPE_CHECKING:
-    from gesture_app import GestureApp
+    from core.gesture_app import GestureApp
 
 SCREEN_CLASSES: Dict[str, Type[Screen]] = {
     MENU: MenuScreen,

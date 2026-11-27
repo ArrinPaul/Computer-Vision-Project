@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING, List, Optional, Tuple
 import cv2
 import numpy as np
 
-from gesture_trainer import MAX_GESTURES, Recorder, extract_features
-from interaction import Button
-from media_actions import ACTIONS, next_action
+from core.gesture_trainer import MAX_GESTURES, Recorder, extract_features
+from core.interaction import Button
+from modes.media_actions import ACTIONS, next_action
 from screens.base import GESTURES, MEDIA, FrameContext, Screen
-from ui_widgets import (
+from core.ui_widgets import (
     ACCENT,
     BORDER,
     MUTED,
@@ -26,7 +26,7 @@ from ui_widgets import (
 )
 
 if TYPE_CHECKING:
-    from gesture_app import GestureApp
+    from core.gesture_app import GestureApp
 
 
 class GesturesScreen(Screen):

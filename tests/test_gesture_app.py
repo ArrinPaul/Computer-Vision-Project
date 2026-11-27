@@ -8,9 +8,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app_harness import AppTestCase, FakeLegacyMode, H, W  # noqa: F401
-from gesture_app import CAMERA, CANVAS, MENU, VOICE
+from core.gesture_app import CAMERA, CANVAS, MENU, VOICE
 from hand_fixtures import make_hand_at
-from hand_tracker_enhanced import HandPose
+from core.hand_tracker_enhanced import HandPose
 
 
 class MenuTests(AppTestCase):

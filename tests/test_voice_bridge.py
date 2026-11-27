@@ -7,7 +7,7 @@ from typing import Optional, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from voice_bridge import (
+from voice.voice_bridge import (
     BRIDGE_TOOL_SPECS,
     AppCommand,
     VoiceBridge,
@@ -16,7 +16,7 @@ from voice_bridge import (
     parse_number,
     validate_bridge_command,
 )
-from voice_tools import TOOL_SPECS
+from voice.voice_tools import TOOL_SPECS
 
 
 class FakeRecognizer:

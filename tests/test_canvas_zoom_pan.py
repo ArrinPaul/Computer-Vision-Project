@@ -10,10 +10,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app_harness import AppTestCase, H, W
-from canvas_view import View
-from gesture_app import CANVAS
+from modes.canvas_view import View
+from core.gesture_app import CANVAS
 from hand_fixtures import make_hand_at
-from hand_tracker_enhanced import HandPose
+from core.hand_tracker_enhanced import HandPose
 from screens.canvas import CanvasScreen
 
 

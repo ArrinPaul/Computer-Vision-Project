@@ -5,12 +5,12 @@ from typing import TYPE_CHECKING, List
 
 import numpy as np
 
-from interaction import Button
+from core.interaction import Button
 from screens.base import CAMERA, FrameContext, Screen
-from ui_widgets import draw_button, draw_toast
+from core.ui_widgets import draw_button, draw_toast
 
 if TYPE_CHECKING:
-    from gesture_app import GestureApp
+    from core.gesture_app import GestureApp
 
 
 class CameraScreen(Screen):

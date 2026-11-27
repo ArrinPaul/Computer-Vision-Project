@@ -6,13 +6,13 @@ from typing import TYPE_CHECKING, List, Optional, Tuple
 import cv2
 import numpy as np
 
-from calibration import CORNERS, Calibrator
-from interaction import INDEX_TIP, Button
+from core.calibration import CORNERS, Calibrator
+from core.interaction import INDEX_TIP, Button
 from screens.base import CALIBRATE, MENU, FrameContext, Screen
-from ui_widgets import ACCENT, MUTED, SUCCESS, TEXT, draw_button, draw_panel, draw_text, draw_toast
+from core.ui_widgets import ACCENT, MUTED, SUCCESS, TEXT, draw_button, draw_panel, draw_text, draw_toast
 
 if TYPE_CHECKING:
-    from gesture_app import GestureApp
+    from core.gesture_app import GestureApp
 
 
 class CalibrateScreen(Screen):

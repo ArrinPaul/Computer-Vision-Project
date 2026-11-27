@@ -10,11 +10,11 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import gemini_client
-import llm_service
-from gemini_client import ToolReply
+from voice import gemini_client
+from voice import llm_service
+from voice.gemini_client import ToolReply
 from test_voice_commands import voice  # voice_assistant loaded with audio/UI stubbed
-from voice_tools import (SPEC_BY_NAME, TOOL_SPECS, Call, CommandInterpreter, ToolError,
+from voice.voice_tools import (SPEC_BY_NAME, TOOL_SPECS, Call, CommandInterpreter, ToolError,
                          ToolExecutor, validate_call)
 
 

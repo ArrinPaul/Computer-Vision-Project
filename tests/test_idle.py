@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app_harness import AppTestCase, H, W
 from hand_fixtures import make_hand_at
-from idle import IdleGovernor
+from core.idle import IdleGovernor
 
 
 def run(gov, start, seconds, hands_at=lambda t: False, dt=1 / 30):

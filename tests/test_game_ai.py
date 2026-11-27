@@ -7,8 +7,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from game_ai import PROMPT, guess_drawing, parse_guesses
-from words import WORDS
+from modes.game_ai import PROMPT, guess_drawing, parse_guesses
+from modes.words import WORDS
 
 
 class GameAITests(unittest.TestCase):

@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from words import WORDS, WordBank
+from modes.words import WORDS, WordBank
 
 
 class WordBankTests(unittest.TestCase):

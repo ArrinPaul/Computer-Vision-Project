@@ -178,7 +178,26 @@ Never commit `.env`. It is already in `.gitignore`.
 ```text
 Computer-Vision-Project/
 ├── main.py                 Entry point: camera loop, hand tracking, window
-├── gesture_app.py          App services, mode registry, and loop dispatch (<400 lines)
+├── core/                   App shell, tracking, gestures, UI widgets, and system
+│   ├── gesture_app.py      App services, mode registry, and loop dispatch
+│   ├── hand_tracker_enhanced.py, gesture_engine.py, module_manager.py
+│   ├── interaction.py      Cursor smoothing, pinch detection, hover/pinch selection
+│   ├── calibration.py      Active-area mapping and the 4-corner wizard
+│   ├── gesture_trainer.py  Personal gestures: features, recorder, recognition
+│   ├── hand_overlay.py     Hand skeleton, cursor and info panel drawing
+│   ├── ui_widgets.py       Shared drawing widgets (buttons, toasts, hints, progress)
+│   ├── settings.py         Saved preferences (settings.json)
+│   ├── system_controller.py Windows actions: apps, keys, mouse, volume, lock
+│   └── tutorial.py, sounds.py, perf.py, idle.py
+├── modes/                  Feature backends (camera, canvas, game, media)
+│   ├── camera_mode.py      Camera mode: peace sign, countdown, continuous capture
+│   ├── canvas_module_enhanced.py, canvas_view.py   Canvas layers, undo, zoom/pan
+│   ├── game_mode.py, game_ai.py, ai_drawing_analyzer.py, shape_recognition.py, words.py
+│   └── media_mode.py, media_actions.py
+├── voice/                  Gemini & voice assistant modules
+│   ├── voice_assistant.py, voice_bridge.py, voice_tools.py, mic_fallback.py
+│   ├── gemini_client.py, llm_service.py
+│   └── voice_config.json   Voice assistant settings
 ├── screens/                Dedicated screen modules behind common Screen interface
 │   ├── base.py             Base Screen class & FrameContext
 │   ├── menu.py             Menu dashboard, help & tutorial overlays
@@ -187,40 +206,13 @@ Computer-Vision-Project/
 │   ├── media.py            Media player & volume control
 │   ├── gestures.py         Personal gestures trainer & action binder
 │   ├── calibrate.py        Active-area 4-corner calibration wizard
+│   ├── settings.py         In-app settings screen
 │   ├── voice.py            Voice assistant screen wrapper
 │   └── game.py             AI Drawing Game screen (rounds, consent, friend mode)
-├── ui_widgets.py           Shared drawing widgets (buttons, toasts, hints, progress)
-├── canvas_view.py          Canvas zoom/pan affine math and two-hand navigator
-├── words.py                Word bank of 80 visual nouns with synonyms and typo tolerance
-├── game_mode.py            Pure-logic Pictionary state machine (5 rounds, timer, scoring)
-├── game_ai.py              Defensive Gemini guess parser and ink-on-white image conversion
-├── voice_bridge.py         Push-to-talk speech bridge, screen command grammar, and Gemini app_command tool
-├── camera_mode.py          Camera mode: peace sign, countdown, sessions, continuous capture
-├── media_mode.py           Media mode: swipes, palm, pinch volume, personal gestures
-├── media_actions.py        The allow-list of PC actions gestures may trigger
-├── gesture_trainer.py      Personal gestures: features, recorder, recognition
-├── shape_recognition.py    On-device shape guess for Identify
-├── hand_overlay.py         Hand skeleton, cursor and info panel drawing
-├── settings.py             Saved preferences (settings.json)
-├── calibration.py          Active-area mapping and the 4-corner wizard
-├── tutorial.py             First-run tutorial
-├── sounds.py               Sound cues
-├── perf.py                 Frame-time stats overlay (F)
-├── idle.py                 Auto-pause when no hand is in view
-├── voice_tools.py          Gemini tool calls: allow-list, validation, confirm gate
-├── interaction.py          Cursor smoothing, pinch detection, hover/pinch selection
-├── hand_tracker_enhanced.py, gesture_engine.py, module_manager.py   Core (two hands, swipes, plugins)
-├── canvas_module_enhanced.py   Drawing canvas, layers, undo
-├── voice_assistant.py      Speech in and out, command processing, Gemini replies
-├── mic_fallback.py         sounddevice microphone when PyAudio is missing
-├── gemini_client.py, llm_service.py, ai_drawing_analyzer.py   Gemini access
-├── system_controller.py    Windows actions: apps, keys, mouse, volume, lock
-├── voice_config.json       Voice assistant settings
 ├── models/                 MediaPipe hand model
 ├── assets/                 Menu icons
-├── album/                  Saved photos and drawings
+├── scripts/                Utility & verification scripts
 ├── tests/                  Unit and end-to-end tests (no webcam needed)
-├── archive/                Retired files: the old single-hand app, legacy entry points, and unused_core/
 └── LICENSE
 ```
 

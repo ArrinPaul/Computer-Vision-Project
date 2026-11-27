@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from canvas_view import TwoHandNavigator, View
+from modes.canvas_view import TwoHandNavigator, View
 
 
 class CanvasViewMathTests(unittest.TestCase):

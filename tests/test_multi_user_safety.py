@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app_harness import AppTestCase
-from gesture_app import CANVAS
+from core.gesture_app import CANVAS
 from hand_fixtures import make_hand_at
 
 
